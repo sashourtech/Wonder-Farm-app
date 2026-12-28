@@ -1,0 +1,21 @@
+<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wonder Farm checks</title><meta name="robots" content="noindex"></head><body>
+<h1 id="summary">Running</h1><ul id="list"></ul><div hidden><header><span id="seeds"></span></header><main id="main"></main><div id="toast"></div></div>
+<script src="js/core.js"></script><script src="js/maths.js"></script><script src="js/stories-a.js"></script><script src="js/stories-b.js"></script><script src="js/stories-c.js"></script><script src="js/wonder.js"></script><script src="js/puzzles.js"></script><script src="js/languages.js"></script><script src="js/farm.js"></script>
+<script>
+(function () {
+  var WF = window.WF, total = 0, failed = 0;
+  function test(name, fn) { var ok = false; try { ok = fn() === true; } catch (e) { console.log(name, e); } total++; if (!ok) failed++; var li = document.createElement('li'); li.textContent = (ok ? 'PASS ' : 'FAIL ') + name; document.getElementById('list').appendChild(li); }
+  function good(c) { return !!c.q && c.a !== undefined && c.a !== '' && (!c.choices || (c.choices.indexOf(c.a) > -1 && new Set(c.choices).size === c.choices.length)) && (c.choices || /^\d{1,4}$/.test(c.a)); }
+  WF.skills.forEach(function (k) { test('Maths: ' + k.name, function () { for (var l = 1; l <= 3; l++) for (var i = 0; i < 400; i++) { var c = k.make(l); if (!good(c)) { console.log(k.id, l, c.q, c.a, c.choices); return false; } } return true; }); });
+  WF.puzzles.forEach(function (k) { test('Puzzles: ' + k.name, function () { for (var i = 0; i < 600; i++) { var c = k.make(); if (!good(Object.assign({ choices: [] }, c))) { console.log(k.id, c.q, c.a, c.choices); return false; } } return true; }); });
+  var st = WF.storyText.join('\n').split(/^= /m).filter(function (s) { return s.trim(); });
+  test('30 story chapters, each with words, two questions and a prompt', function () { return st.length === 30 && st.every(function (s) { var l = s.trim().split('\n'); return l.filter(function (x) { return x.indexOf('W ') === 0; }).length === 3 && l.filter(function (x) { return x.indexOf('Q ') === 0 && x.split('|').length === 5; }).length === 2 && l.filter(function (x) { return x.indexOf('? ') === 0; }).length === 1; }); });
+  test('30 wonders, each complete', function () { var w = WF.wonderText.trim().split('\n'); return w.length === 30 && w.every(function (l) { return l.split('|').length === 8; }); });
+  test('Every word has English, French, Arabic and a sound guide', function () { return WF.langText.trim().split('\n').every(function (l) { return l[0] === '#' || l.split('|').length === 4; }); });
+  test('Farm shop items have unique ids and drawings', function () { var ids = WF.items.map(function (i) { return i.id; }); return new Set(ids).size === ids.length && WF.items.every(function (i) { return i.cost > 0 && i.draw().length > 10; }); });
+  test('Backup and restore keeps progress', function () { var p = WF.fresh(); p.seeds = 42; p.owned = ['hen']; p.facts['3x4'] = { box: 2, right: 2, wrong: 0, ms: 900 }; p.stories.s1 = '2027-01-01'; var q = WF.restore(WF.backup(p)); return q.seeds === 42 && q.owned[0] === 'hen' && q.facts['3x4'].box === 2 && q.stories.s1 === '2027-01-01'; });
+  test('A file from another app is refused', function () { return WF.restore('{"app":"other","progress":{}}') === null && WF.restore('nonsense') === null; });
+  test('Third area of the day wins the golden egg once', function () { var p = WF.fresh(), a = WF.reward(p, 'a', 1, 'd'), b = WF.reward(p, 'b', 1, 'd'), c = WF.reward(p, 'c', 1, 'd'), d = WF.reward(p, 'c', 1, 'd'); return !a && !b && c === 15 && !d && p.seeds === 19; });
+  var s = document.getElementById('summary'); s.textContent = failed ? failed + ' of ' + total + ' checks FAILED' : 'All ' + total + ' checks passed'; document.title = s.textContent;
+})();
+</script></body></html>
