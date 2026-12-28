@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   var WF = window.WF, esc = WF.esc, p = WF.load();
-  var view = { name: 'home' }, quiz = null, timer = null;
+  var view = { name: 'home' }, quiz = null, timer = null, runner = null;
   var main = document.getElementById('main');
 
   /* ---------- content ---------- */
@@ -23,7 +23,26 @@
     if (l[0] === '#') themes.push({ name: l.slice(2), words: [] });
     else { var a = l.split('|'); themes[themes.length - 1].words.push({ en: a[0], fr: a[1], ar: a[2], say: a[3] }); }
   });
-  WF.content = { stories: stories, wonders: wonders, themes: themes };
+  var tales = [];
+  WF.taleText.join('\n').split(/^= /m).forEach(function (block) {
+    var lines = block.trim().split('\n'); if (lines.length < 3) return;
+    var s = { id: 't' + (tales.length + 1), title: lines.shift(), paras: [], words: [], questions: [], prompt: '', moral: '', from: '', level: 2 };
+    lines.forEach(function (l) {
+      if (l.indexOf('@ ') === 0) { var a = l.slice(2).split('|'); s.from = a[0]; s.level = +a[1]; }
+      else if (l.indexOf('> ') === 0) s.moral = l.slice(2);
+      else if (l.indexOf('W ') === 0) s.words.push(l.slice(2).split('|'));
+      else if (l.indexOf('Q ') === 0) s.questions.push(l.slice(2).split('|'));
+      else if (l.indexOf('? ') === 0) s.prompt = l.slice(2);
+      else s.paras.push(l);
+    });
+    tales.push(s);
+  });
+  var feed = [];
+  WF.content = { stories: stories, tales: tales, wonders: wonders, themes: themes };
+  if (window.fetch && /^https?:/.test(location.protocol)) fetch('feed.json').then(function (r) { return r.json(); }).then(function (f) {
+    feed = (f.items || []).filter(function (i) { return i && typeof i.t === 'string' && typeof i.u === 'string' && i.u.indexOf('https://theconversation.com/') === 0; });
+    if (!quiz && view.name === 'wonder') render(false);
+  }).catch(function () {});
 
   /* ---------- helpers ---------- */
   function save() { if (!WF.save(p)) toast('This browser will not save. Open the app in Chrome, not a private tab.'); }
@@ -37,7 +56,7 @@
   function card(title, body, cls) { return '<section class="card ' + (cls || '') + '">' + (title ? '<h2>' + title + '</h2>' : '') + body + '</section>'; }
   function go(name, more) { stopTimer(); quiz = null; view = Object.assign({ name: name }, more || {}); render(true); }
   function header() { document.getElementById('seeds').textContent = p.seeds + ' seeds'; }
-  function stopTimer() { clearTimeout(timer); if (window.speechSynthesis) window.speechSynthesis.cancel(); }
+  function stopTimer() { clearTimeout(timer); clearTimeout(runner); if (window.speechSynthesis) window.speechSynthesis.cancel(); }
   function speak(text, lang) {
     if (!window.speechSynthesis) { toast('This browser cannot read aloud.'); return; }
     var voices = speechSynthesis.getVoices(), short = lang.slice(0, 2);
@@ -114,13 +133,44 @@
   var AREAS = [
     ['stories', 'Story Barn', 'A new chapter every day', 'story', '#b23a5a'], ['maths', 'Number Field', 'Year 3 maths games', 'maths', '#2f6b3a'],
     ['tables', 'Egg Collector', 'Times tables', 'tables', '#a86410'], ['wonder', 'Wonder Lab', 'What if...?', 'wonder', '#3a6f9a'],
-    ['puzzles', 'Puzzle Shed', 'Brain teasers', 'puzzles', '#6d4f9a'], ['bridge', 'World Bridge', 'French and Arabic', 'bridge', '#0f6e6a'],
-    ['eco', 'Eco Council', 'Ideas to change things', 'eco', '#4f6b1f']
+    ['puzzles', 'Think Lab', 'Logic and critical thinking', 'puzzles', '#6d4f9a'], ['code', 'Tractor Code', 'Learn to program', 'code', '#9a3f2a'], ['bridge', 'World Bridge', 'French and Arabic', 'bridge', '#0f6e6a'],
+    ['eco', 'Eco Council', 'Ideas to change things', 'eco', '#4f6b1f'], ['explore', 'Explore', 'Trusted libraries', 'explore', '#44546a']
   ];
   function surprise() {
-    var list = ['wonder', 'puzzles', 'bridge', 'tables', 'eco'];
+    var list = ['wonder', 'code', 'bridge', 'puzzles', 'tables', 'code', 'eco'];
     return list[Math.floor(Date.now() / 86400000) % list.length];
   }
+  function libraryCard() {
+    if (!p.library) return card('Ask the experts', '<p class="muted">A grown-up can switch on hundreds more questions answered by university experts, in Grown-ups.</p>');
+    if (!feed.length) return card('Ask the experts', '<p class="muted">The question list needs the internet the first time.</p>');
+    return card('Ask the experts', '<p>' + feed.length + ' questions from Curious Kids, with new ones added during the year. They open on another website, so read them with a grown-up.</p><label for="find">Search, for example: space, shark, sleep</label><input id="find" maxlength="30" autocomplete="off"><div class="list" id="found">' + found('') + '</div>');
+  }
+  function found(word) {
+    var w = word.toLowerCase(), hits = feed.filter(function (i) { return i.t.toLowerCase().indexOf(w) > -1; });
+    return hits.slice(0, 12).map(function (i) { return '<a class="link" href="' + esc(i.u) + '" target="_blank" rel="noopener noreferrer">' + esc(i.t) + '</a>'; }).join('') || '<p>Nothing found. Try another word.</p>';
+  }
+  var BLOCKS = { F: '↑ Forward', L: '↺ Turn left', R: '↻ Turn right' };
+  function board(lv, at) {
+    var n = WF.code.SIZE, s = '<svg class="board" viewBox="0 0 ' + n * 40 + ' ' + n * 40 + '" role="img" aria-label="Field. The tractor is in column ' + (at[0] + 1) + ', row ' + (at[1] + 1) + '. The barn is in column ' + (lv.goal[0] + 1) + ', row ' + (lv.goal[1] + 1) + '.">';
+    for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) {
+      s += '<rect x="' + x * 40 + '" y="' + y * 40 + '" width="40" height="40" fill="' + ((x + y) % 2 ? '#c9a36a' : '#d4b27c') + '"/>';
+      if (lv.rocks.indexOf(x + ',' + y) > -1) s += '<path d="M' + (x * 40 + 5) + ' ' + (y * 40 + 33) + 'q3-20 15-24q14 2 16 24z" fill="#6f7a5a"/>';
+    }
+    s += '<g transform="translate(' + lv.goal[0] * 40 + ' ' + lv.goal[1] * 40 + ')"><path d="M5 18L20 5l15 13v18H5z" fill="#b8433a"/><path d="M15 36V23h10v13z" fill="#fbf6ea"/></g>';
+    s += '<g id="tractor" transform="translate(' + (at[0] * 40 + 20) + ' ' + (at[1] * 40 + 20) + ') rotate(' + at[2] * 90 + ')"><rect x="-15" y="0" width="6" height="15" rx="2" fill="#222"/><rect x="9" y="0" width="6" height="15" rx="2" fill="#222"/><rect x="-9" y="-8" width="18" height="22" rx="4" fill="#2f6b3a"/><path d="M0 -18L10 -7H-10Z" fill="#f2b632" stroke="#3b2a1a"/></g>';
+    return s + '</svg>';
+  }
+  function shown(list, path) {
+    return list.map(function (c, i) {
+      var at = path + i;
+      if (typeof c === 'string') return '<button type="button" class="blk" data-act="swap" data-arg="' + at + '" aria-label="' + BLOCKS[c].slice(2) + '. Tap to change">' + BLOCKS[c] + '</button>';
+      if (c.op === 'if') return '<div class="loop"><b>If rock ahead</b>' + shown(c.body, at + '.b.') + '<b>Otherwise</b>' + shown(c.other, at + '.o.') + '</div>';
+      return '<div class="loop"><b>' + (c.op === 'rep' ? 'Repeat ' + c.n + ' times' : 'Repeat until home') + '</b>' + shown(c.body, at + '.b.') + '</div>';
+    }).join('');
+  }
+  var ABOUT = { steps: ['Put the steps in order', 'Build a program that drives the tractor to the barn.'], loop: ['Use a repeat', 'Find the pattern. You only have a few blocks, so use a repeat.'],
+    debug: ['Fix the bug', 'One block is wrong. Tap a block to change it, then run again.'], smart: ['Make the tractor decide', 'Use "Repeat until home" and "If rock ahead" so the tractor chooses for itself.'] };
+
   var views = {
     home: function () {
       var done = p.days[WF.today()] || [], sur = surprise(), surName = AREAS.filter(function (a) { return a[0] === sur; })[0][1];
@@ -128,7 +178,7 @@
       var next = WF.items.filter(function (i) { return p.owned.indexOf(i.id) === -1; }).sort(function (a, b) { return a.cost - b.cost; })[0];
       return '<h1>Hello' + (p.name ? ', ' + esc(p.name) : '') + '</h1>' + (p.name ? '' : card('What shall the farm call you?', '<label for="nick">A nickname (stays on this device)</label><input id="nick" maxlength="20" autocomplete="off">' + btn('Save', 'name', undefined, 'go'))) +
         '<div class="farm">' + WF.scene(p.owned) + '</div><div class="row">' + btn('Farm shop' + (next && p.seeds >= next.cost ? ' (something new)' : ''), 'go', 'shop', 'go') + '</div>' +
-        card('Today\'s trail', '<div class="trail">' + step('stories', 'Read a chapter') + step('maths', 'Play in Number Field') + step(sur, 'Surprise: ' + surName) + '</div><p class="muted">Any three different areas win a golden egg bonus.</p>') +
+        card('Today\'s trail', '<div class="trail">' + step('stories', 'Read a chapter') + step('maths', 'Play in Number Field') + step('puzzles', 'One puzzle in Think Lab') + step(sur, 'Surprise: ' + surName) + '</div><p class="muted">Any three different areas win a golden egg bonus.</p>') +
         '<nav class="areas" aria-label="Farm areas">' + AREAS.map(function (a) { return '<button type="button" data-act="go" data-arg="' + a[0] + '" style="--c:' + a[4] + '"><strong>' + a[1] + '</strong><span>' + a[2] + '</span></button>'; }).join('') + '</nav>';
     },
     shop: function () {
@@ -140,17 +190,19 @@
     stories: function () {
       var next = stories.filter(function (s) { return !p.stories[s.id]; })[0];
       var open = stories.filter(function (s) { return p.stories[s.id]; }).concat(next || []);
-      return '<h1>Story Barn</h1>' + (next ? card('Next chapter', '<p class="big">' + next.title + '</p>' + (p.stories && Object.keys(p.stories).some(function (k) { return p.stories[k] === WF.today(); }) ? '<p class="muted">You have read today\'s chapter. You may read on if you wish.</p>' : '') + btn('Read', 'story', next.id, 'go')) : card('The end, for now', '<p>You have read every chapter. Ask a grown-up about new ones.</p>')) +
-        card('Juniper Hollow', '<div class="list">' + open.map(function (s) { return btn((p.stories[s.id] ? '✓ ' : '') + s.id.slice(1) + '. ' + s.title, 'story', s.id); }).join('') + '</div><p class="muted">' + Object.keys(p.stories).length + ' of ' + stories.length + ' read</p>') +
+      var nextTale = tales.slice().sort(function (a, b) { return a.level - b.level; }).filter(function (s) { return !p.stories[s.id]; })[0];
+      var shelf = [2, 3, 4].map(function (lv) { return '<h3>Level ' + lv + (lv === 2 ? ': warming up' : lv === 3 ? ': growing' : ': stretching') + '</h3><div class="list">' + tales.filter(function (s) { return s.level === lv; }).map(function (s) { return btn((p.stories[s.id] ? '✓ ' : '') + s.title, 'story', s.id); }).join('') + '</div>'; }).join('');
+      return '<h1>Story Barn</h1>' + card('Tales from around the world', (nextTale ? '<p class="big">' + nextTale.title + '</p><p class="muted">' + nextTale.from + '</p>' + btn('Read the next tale', 'story', nextTale.id, 'go') : '<p>You have read every tale here. Try the big libraries in Explore.</p>') + shelf) + (next ? card('Next chapter', '<p class="big">' + next.title + '</p>' + (p.stories && Object.keys(p.stories).some(function (k) { return p.stories[k] === WF.today(); }) ? '<p class="muted">You have read today\'s chapter. You may read on if you wish.</p>' : '') + btn('Read', 'story', next.id, 'go')) : card('The end, for now', '<p>You have read every chapter. Ask a grown-up about new ones.</p>')) +
+        card('Juniper Hollow', '<div class="list">' + open.map(function (s) { return btn((p.stories[s.id] ? '✓ ' : '') + s.id.slice(1) + '. ' + s.title, 'story', s.id); }).join('') + '</div><p class="muted">' + stories.filter(function (s) { return p.stories[s.id]; }).length + ' of ' + stories.length + ' read</p>') +
         card('My own bookshelf', '<label for="bt">Book I am reading</label><input id="bt" maxlength="80"><label for="bn">My favourite part so far</label><textarea id="bn" maxlength="300"></textarea>' + btn('Add to shelf', 'book') +
           '<ul>' + p.books.slice().reverse().map(function (b) { return '<li><strong>' + esc(b.title) + '</strong> ' + esc(b.note) + '</li>'; }).join('') + '</ul>');
     },
     story: function () {
-      var s = stories.filter(function (x) { return x.id === view.id; })[0];
+      var s = stories.concat(tales).filter(function (x) { return x.id === view.id; })[0];
       var qs = view.qs || (view.qs = s.questions.map(function (q) { return WF.shuffle(q.slice(1, 4)); }));
       view.got = view.got || {};
       var all = Object.keys(view.got).length === s.questions.length;
-      return btn('← Story Barn', 'go', 'stories') + '<article class="card story"><h1>' + s.title + '</h1><div class="row">' + btn('Read it to me', 'read', s.id) + btn('Stop', 'stop') + '</div>' + s.paras.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') + '</article>' +
+      return btn('← Story Barn', 'go', 'stories') + '<article class="card story"><h1>' + s.title + '</h1>' + (s.from ? '<p class="muted">' + s.from + ' · Level ' + s.level + '</p>' : '') + '<div class="row">' + btn('Read it to me', 'read', s.id) + btn('Stop', 'stop') + '</div>' + s.paras.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') + (s.moral ? '<p class="prompt"><strong>What the story shows:</strong> ' + esc(s.moral) + '</p>' : '') + '</article>' +
         card('Word treasures', '<p class="muted">Tap a word to find out what it means.</p>' + s.words.map(function (w) { return '<details><summary>' + esc(w[0]) + '</summary><p>' + esc(w[1]) + '</p></details>'; }).join('')) +
         card('Think about it', s.questions.map(function (q, i) {
           var got = view.got[i];
@@ -179,18 +231,41 @@
         card('My egg chart', '<div class="scroll"><table class="heat"><caption class="muted">★ quick and sure, • growing, ○ keep practising</caption><tr><th></th>' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(function (n) { return '<th scope="col">' + n + '</th>'; }).join('') + '</tr>' + cells + '</table></div>');
     },
     wonder: function () {
-      var idx = Math.floor(Date.now() / 86400000) % wonders.length, today = wonders[idx];
-      return '<h1>Wonder Lab</h1>' + card('Today\'s wonder', '<p class="big">' + today.q + '</p>' + btn('Explore', 'wonderOpen', today.id, 'go')) + card('All wonders', '<div class="list">' + wonders.map(function (w) { return btn((p.wonder[w.id] ? '✓ ' : '') + w.q, 'wonderOpen', w.id); }).join('') + '</div>');
+      var today = wonders[Math.floor(Date.now() / 86400000) % wonders.length];
+      var group = WF.topics.filter(function (t) { return t[0] === view.topic; })[0];
+      var seen = function (t) { return t[3].filter(function (n) { return p.wonder['w' + n]; }).length; };
+      if (group) return btn('← All topics', 'go', 'wonder') + '<h1>' + group[1] + '</h1>' + card('', '<p>' + seen(group) + ' of ' + group[3].length + ' explored</p>' + btn('Surprise me', 'wonderSurprise', group[0], 'go') + '<div class="list">' + group[3].map(function (n) { var w = wonders[n - 1]; return btn((p.wonder[w.id] ? '✓ ' : '') + w.q, 'wonderOpen', w.id); }).join('') + '</div>');
+      return '<h1>Wonder Lab</h1>' + card('Today\'s wonder', '<p class="big">' + today.q + '</p>' + '<div class="row">' + btn('Explore', 'wonderOpen', today.id, 'go') + btn('Surprise me', 'wonderSurprise', '') + '</div>') +
+        '<h2>Pick a topic</h2><nav class="areas" aria-label="What if topics">' + WF.topics.map(function (t) { var n = seen(t); return '<button type="button" data-act="topic" data-arg="' + t[0] + '" style="--c:' + t[2] + '"><strong>' + t[1] + '</strong><span>' + (n === t[3].length ? '★ All ' + n + ' explored' : n + ' of ' + t[3].length + ' explored') + '</span></button>'; }).join('') + '</nav>' + libraryCard();
     },
     wonderOne: function () {
       var w = wonders.filter(function (x) { return x.id === view.id; })[0], g = view.guess;
       var opts = view.opts || (view.opts = WF.shuffle(w.options));
       var h = '<p class="big">' + w.q + '</p><p><strong>First, make your prediction.</strong></p><div class="choices">' + opts.map(function (o) { return '<button type="button" class="' + (g && o === w.options[0] ? 'right' : g === o ? 'wrong' : '') + '" data-act="guess" data-arg="' + esc(o) + '"' + (g ? ' disabled' : '') + '>' + esc(o) + '</button>'; }).join('') + '</div>';
       if (g) h += '<div role="status"><h3>What would happen</h3><p>' + w.what + '</p><h3>In real life</h3><p>' + w.real + '</p><h3>Try it with a grown-up</h3><p>' + w.tryIt + '</p><p class="prompt"><strong>Wonder more:</strong> ' + w.think + '</p>' + btn('Read it to me', 'say', w.what + ' ' + w.real + '|en-GB') + '</div>';
-      return btn('← Wonder Lab', 'go', 'wonder') + card('', h);
+      var home = WF.topics.filter(function (t) { return t[3].indexOf(+w.id.slice(1)) > -1; })[0];
+      return btn('← ' + home[1], 'topic', home[0]) + card('', h);
     },
     puzzles: function () {
       return '<h1>Puzzle Shed</h1><div class="grid">' + WF.puzzles.map(function (k) { var s = p.puzzles[k.id]; return card(k.name, '<p class="muted">' + k.note + (s ? ' · ' + s.right + ' solved' : '') + '</p>' + btn('Play', 'puzzle', k.id, 'go')); }).join('') + '</div>';
+    },
+    code: function () {
+      var n = view.n || (view.n = p.code + 1), lv = view.lv || (view.lv = WF.code.level(n));
+      if (!view.prog) { view.prog = JSON.parse(JSON.stringify(lv.preset)); view.into = []; }
+      var target = view.into.length ? view.into[view.into.length - 1] : null;
+      var add = btn(BLOCKS.F, 'block', 'F') + btn(BLOCKS.L, 'block', 'L') + btn(BLOCKS.R, 'block', 'R');
+      if (lv.kind === 'loop' || n > 12) add += btn('Repeat 2', 'block', '2') + btn('Repeat 3', 'block', '3') + btn('Repeat 4', 'block', '4');
+      if (lv.kind === 'smart') add += btn('Repeat until home', 'block', 'home') + btn('If rock ahead', 'block', 'if');
+      var ab = ABOUT[lv.kind];
+      return '<h1>Tractor Code</h1>' + card('Level ' + n + ': ' + ab[0], '<p>' + ab[1] + (lv.limit ? ' <strong>Use ' + lv.limit + ' blocks or fewer.</strong>' : '') + '</p>' + board(lv, [lv.start[0], lv.start[1], lv.dir]) + '<p class="msg" role="status">' + (view.msg || 'The yellow point shows which way the tractor faces.') + '</p>' + (view.won ? btn('Next level', 'nextLevel', undefined, 'go') : '')) +
+        card('My program', '<div class="prog">' + (shown(view.prog, '') || '<p class="muted">Tap blocks below.</p>') + '</div>' + (target ? '<p class="tip">Adding inside: ' + target.label + ' ' + btn('Close this', 'close') + '</p>' : '') + '<div class="row">' + add + '</div><div class="row">' + btn('Run', 'runCode', undefined, 'go') + btn('Undo', 'undo') + btn('Start again', 'clear') + '</div>') +
+        card('', '<p class="muted">Levels solved: ' + p.code + '. For more, try the free courses at Code.org in Explore.</p>' + (p.code ? btn('Play an earlier level', 'earlier') : ''));
+    },
+    explore: function () {
+      var L = [['StoryWeaver', 'Free picture books at four reading levels, including French and Arabic', 'https://storyweaver.org.in/en/stories'], ['BBC Bitesize primary', 'Lessons and games for English schools', 'https://www.bbc.co.uk/bitesize/primary'],
+        ['Code.org courses', 'Free coding courses by age', 'https://code.org/en-US/curriculum/computer-science-fundamentals'], ['Scratch ideas', 'Make your own games and animations', 'https://scratch.mit.edu/ideas'],
+        ['NASA for kids', 'Earth and space from NASA', 'https://science.nasa.gov/kids/earth/'], ['NASA Space Place', 'Space questions, games and things to make', 'https://spaceplace.nasa.gov/']];
+      return '<h1>Explore</h1><p>These are other websites. Visit them with a grown-up.</p><div class="list">' + L.map(function (l) { return '<a class="link" href="' + l[2] + '" target="_blank" rel="noopener noreferrer"><strong>' + l[0] + '</strong><br><span class="muted">' + l[1] + '</span></a>'; }).join('') + '</div>';
     },
     bridge: function () {
       var lang = view.lang || (view.lang = 'ar'), mine = p.myWords.filter(function (w) { return w.lang === lang; });
@@ -221,9 +296,10 @@
       var days = Object.keys(p.days).sort(), week = days.filter(function (d) { return (Date.now() - new Date(d + 'T12:00').getTime()) < 7 * 86400000; });
       var weak = Object.keys(p.facts).filter(function (k) { return p.facts[k].box === 0 && p.facts[k].wrong; }).slice(0, 12).map(function (k) { return k.replace('x', ' × '); });
       return '<h1>For grown-ups</h1>' +
-        card('This week', '<p>Days visited in the last 7: <strong>' + week.length + '</strong>. Chapters read: <strong>' + Object.keys(p.stories).length + '</strong>. Wonders explored: <strong>' + Object.keys(p.wonder).length + '</strong>.</p>') +
+        card('This week', '<p>Days visited in the last 7: <strong>' + week.length + '</strong>. Stories read: <strong>' + Object.keys(p.stories).length + '</strong>. Wonders explored: <strong>' + Object.keys(p.wonder).length + '</strong>.</p>') +
         card('Maths', '<table class="plain"><tr><th>Patch</th><th>Level</th><th>Correct</th></tr>' + WF.skills.filter(function (k) { return p.skills[k.id]; }).map(function (k) { var s = p.skills[k.id]; return '<tr><td>' + k.name + '</td><td>' + s.level + '</td><td>' + s.right + ' of ' + s.total + '</td></tr>'; }).join('') + '</table><p><strong>Facts to practise together:</strong> ' + (weak.join(', ') || 'none recorded yet') + '</p>' + (p.checks.length ? '<p><strong>Latest Egg Dash:</strong> ' + p.checks[p.checks.length - 1].score + ' out of 25</p>' : '')) +
         card('Backup', '<p>Progress lives only on this device. Save a copy once a week.' + (p.lastBackup ? ' Last copy: ' + p.lastBackup + '.' : '') + '</p><div class="row">' + btn('Export backup', 'export', undefined, 'go') + '<label class="file">Restore backup<input type="file" id="restore" accept=".json,application/json"></label></div>') +
+        card('More questions from experts', '<p>Curious Kids articles are written by academics for children. They open on The Conversation\'s website, which also carries adult news. Many sensitive titles are filtered out, but the filter is not perfect.</p>' + btn('Ask the experts: ' + (p.library ? 'on' : 'off'), 'library')) +
         card('Settings', '<label for="nick">Nickname</label><input id="nick" maxlength="20" value="' + esc(p.name) + '">' + btn('Save name', 'name') + '<div class="row">' + btn('Calm mode (less movement): ' + (p.calm ? 'on' : 'off'), 'calm') + btn(view.sure ? 'Tap again to erase everything' : 'Start again from nothing', 'reset', undefined, 'danger') + '</div>') +
         card('Read-aloud voices', '<p>On Android open Settings, search for "Text-to-speech", choose Speech Services by Google, then "Install voice data" and add English (United Kingdom), French and Arabic.</p>');
     }
@@ -239,12 +315,52 @@
   var val = function (id) { var e = document.getElementById(id); return e ? e.value.trim() : ''; };
 
   /* ---------- actions ---------- */
+  function listAt(path) {
+    var parts = path.split('.'), list = view.prog;
+    for (var i = 0; i + 1 < parts.length; i += 2) list = list[+parts[i]][parts[i + 1] === 'o' ? 'other' : 'body'];
+    return { list: list, i: +parts[parts.length - 1] };
+  }
+  function count(list) { return list.reduce(function (n, c) { return n + 1 + (typeof c === 'string' ? 0 : count(c.body) + (c.other ? count(c.other) : 0)); }, 0); }
+  function edit() { clearTimeout(runner); view.msg = ''; view.won = false; render(false); }
   var actions = {
+    library: function () { p.library = !p.library; save(); render(false); },
+    block: function (b) {
+      var top = view.into[view.into.length - 1], list = top ? top.list : view.prog;
+      if (count(view.prog) >= 30) return;
+      if (b === 'F' || b === 'L' || b === 'R') list.push(b);
+      else if (b === 'if') { var c = { op: 'if', body: [], other: [] }; list.push(c); view.into.push({ list: c.other, label: 'Otherwise' }); view.into.push({ list: c.body, label: 'If rock ahead' }); }
+      else { var r = b === 'home' ? { op: 'home', body: [] } : { op: 'rep', n: +b, body: [] }; list.push(r); view.into.push({ list: r.body, label: b === 'home' ? 'Repeat until home' : 'Repeat ' + b }); }
+      edit();
+    },
+    close: function () { view.into.pop(); edit(); },
+    swap: function (path) { var t = listAt(path), c = t.list[t.i]; t.list[t.i] = c === 'F' ? 'L' : c === 'L' ? 'R' : 'F'; edit(); },
+    undo: function () {
+      var top = view.into[view.into.length - 1], list = top ? top.list : view.prog;
+      if (list.length) list.pop(); else if (top) { view.prog.pop(); view.into = []; }
+      edit();
+    },
+    clear: function () { view.prog = null; edit(); },
+    runCode: function () {
+      clearTimeout(runner);
+      if (!view.prog.length) { toast('Add some blocks first'); return; }
+      var lv = view.lv, res = WF.code.run(lv, view.prog), i = 0, v = view;
+      (function frame() {
+        var t = document.getElementById('tractor'); if (!t || view !== v) return;
+        var f = res.frames[i], at = 'translate(' + (f[0] * 40 + 20) + ' ' + (f[1] * 40 + 20) + ') rotate(' + f[2] * 90 + ')'; t.setAttribute('transform', at);
+        if (++i < res.frames.length) { runner = setTimeout(frame, p.calm ? 80 : 300); return; }
+        var long = lv.limit && count(v.prog) > lv.limit;
+        if (res.won && !long) { v.won = true; v.msg = 'The tractor is home. Great coding.'; if (lv.n === p.code + 1) { p.code = lv.n; reward('code', 8); } }
+        else v.msg = res.won ? 'It gets home. Now do it with ' + lv.limit + ' blocks or fewer.' : res.crashed ? 'Bump. Which block sent it into the rock or fence?' : 'Not home yet. What needs to change?';
+        render(false); document.getElementById('tractor').setAttribute('transform', at);
+      })();
+    },
+    nextLevel: function () { go('code', { n: view.n + 1 }); },
+    earlier: function () { go('code', { n: WF.rand(1, p.code) }); },
     go: function (a) { var x = a.split('|'); go(x[0], x[1] ? { lang: x[1] } : null); },
     name: function () { p.name = val('nick').slice(0, 20); save(); render(false); },
     buy: function (id) { var i = WF.items.filter(function (x) { return x.id === id; })[0]; if (p.owned.indexOf(id) === -1 && p.seeds >= i.cost) { p.seeds -= i.cost; p.owned.push(id); save(); toast(i.name + ' has arrived on your farm'); render(true); } },
     story: function (id) { go('story', { id: id }); },
-    read: function (id) { var s = stories.filter(function (x) { return x.id === id; })[0]; speak(s.title + '. ' + s.paras.join(' '), 'en-GB'); },
+    read: function (id) { var s = stories.concat(tales).filter(function (x) { return x.id === id; })[0]; speak(s.title + '. ' + s.paras.join(' '), 'en-GB'); },
     stop: stopTimer,
     sq: function (a) { var i = a.indexOf('|'); view.got[a.slice(0, i)] = a.slice(i + 1); render(false); },
     finishStory: function (id) { if (!p.stories[id]) { p.stories[id] = WF.today(); reward('stories', 15); render(false); } },
@@ -260,6 +376,12 @@
     table: function (t) { t = +t; var i = view.sel.indexOf(t); if (i > -1) { if (view.sel.length > 1) view.sel.splice(i, 1); } else view.sel.push(t); render(false); },
     tablePlay: function (check) { tableQuiz(view.sel.slice(), check === '1'); },
     wonderOpen: function (id) { go('wonderOne', { id: id }); },
+    topic: function (id) { go('wonder', { topic: id }); },
+    wonderSurprise: function (id) {
+      var group = WF.topics.filter(function (t) { return t[0] === id; })[0];
+      var list = group ? group[3].map(function (n) { return wonders[n - 1]; }) : wonders, fresh = list.filter(function (w) { return !p.wonder[w.id]; });
+      go('wonderOne', { id: WF.pick(fresh.length ? fresh : list).id });
+    },
     guess: function (g) { view.guess = g; if (!p.wonder[view.id]) { p.wonder[view.id] = WF.today(); reward('wonder', 10); } render(false); },
     puzzle: function (id) {
       var k = WF.puzzles.filter(function (x) { return x.id === id; })[0], s = p.puzzles[id] = p.puzzles[id] || { right: 0, total: 0 }, seen = {};
@@ -320,6 +442,7 @@
     if (!quiz || quiz.done || !quiz.cur || quiz.cur.choices || quiz.answered !== null) return;
     if (/^\d$/.test(e.key)) actions.key(e.key); else if (e.key === 'Backspace') actions.key('del'); else if (e.key === 'Enter') { e.preventDefault(); actions.key('ok'); }
   });
+  document.addEventListener('input', function (e) { if (e.target.id === 'find') document.getElementById('found').innerHTML = found(e.target.value.trim()); });
   document.addEventListener('change', function (e) {
     if (e.target.id !== 'restore' || !e.target.files[0]) return;
     var r = new FileReader();

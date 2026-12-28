@@ -6,7 +6,7 @@
 
   WF.fresh = function () {
     return { v: 1, name: '', seeds: 0, earned: 0, owned: [], days: {}, stories: {}, books: [], skills: {}, facts: {}, checks: [],
-      wonder: {}, puzzles: {}, words: {}, myWords: [], eco: [], missions: {}, calm: false, lastBackup: '' };
+      code: 0, library: false, wonder: {}, puzzles: {}, words: {}, myWords: [], eco: [], missions: {}, calm: false, lastBackup: '' };
   };
   var isObj = function (x) { return x && typeof x === 'object' && !Array.isArray(x); };
   var text = function (x, n) { return typeof x === 'string' ? x.slice(0, n) : ''; };
@@ -18,7 +18,7 @@
     if (!isObj(src)) return p;
     p.name = text(src.name, 20);
     p.seeds = num(src.seeds); p.earned = num(src.earned);
-    p.calm = src.calm === true; p.lastBackup = text(src.lastBackup, 10);
+    p.calm = src.calm === true; p.code = num(src.code); p.library = src.library === true; p.lastBackup = text(src.lastBackup, 10);
     ['days', 'stories', 'skills', 'facts', 'wonder', 'puzzles', 'words', 'missions'].forEach(function (k) {
       if (!isObj(src[k])) return;
       Object.keys(src[k]).slice(0, 2000).forEach(function (id) {

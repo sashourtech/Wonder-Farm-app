@@ -15,5 +15,10 @@ Open the address in Chrome, tap the three dots, then "Install app" or "Add to Ho
 Grown-ups, then Export backup. Clearing Chrome's site data erases progress, so keep a copy.
 
 ## Content
-Stories: `js/stories-*.js`. Wonders: `js/wonder.js`. Words: `js/languages.js`. Maths: `js/maths.js`.
-All stories and questions are original. They have not been checked by a teacher or an Arabic or French specialist.
+Stories: `js/stories-*.js`. World tales: `js/tales-*.js`. Wonders: `js/wonder*.js`. Coding levels: `js/code.js`. Puzzles: `js/puzzles.js` and `js/logic.js`. Words: `js/languages.js`. Maths: `js/maths.js`.
+Stories, wonders and questions were written for this app. Folk tales are retellings. They have not been checked by a teacher or an Arabic or French specialist.
+
+## Expert questions
+`feed.json` holds titles and links from The Conversation's Curious Kids series. No article text is copied.
+`.github/workflows/wonders.yml` runs `fetch-wonders.js` every Monday and republishes the site. You can also run it from the Actions tab ("Fresh wonders"). GitHub may pause scheduled runs after 60 days with no activity; open the Actions tab to switch it back on.
+The list is off until a grown-up switches it on in Grown-ups. The title filter is not perfect.
