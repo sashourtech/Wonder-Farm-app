@@ -15,7 +15,7 @@ Open the address in Chrome, tap the three dots, then "Install app" or "Add to Ho
 Grown-ups, then Export backup. Clearing Chrome's site data erases progress, so keep a copy.
 
 ## Content
-Stories: `js/stories-*.js`. World tales: `js/tales-*.js`. Wonders: `js/wonder*.js`. Coding levels: `js/code.js`. Puzzles: `js/puzzles.js` and `js/logic.js`. Words: `js/languages.js`. Maths: `js/maths.js`.
+Stories: `js/stories-*.js`. World tales: `js/tales-*.js`. Wonders: `js/wonder*.js`. Coding levels: `js/code.js`. Puzzles: `js/puzzles.js` and `js/logic.js`. Words: `js/languages.js`. Maths: `js/maths.js`. Written column methods: `js/column.js`. Other methods: `js/ways.js`. Word games: `js/words.js`. Did you know: `js/facts.js`.
 Stories, wonders and questions were written for this app. Folk tales are retellings. They have not been checked by a teacher or an Arabic or French specialist.
 
 ## Expert questions
