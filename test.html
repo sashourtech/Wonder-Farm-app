@@ -1,33 +1,467 @@
-<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wonder Farm checks</title><meta name="robots" content="noindex"></head><body>
-<h1 id="summary">Running</h1><ul id="list"></ul><div hidden><header><span id="seeds"></span></header><main id="main"></main><div id="toast"></div></div>
-<script src="js/core.js"></script><script src="js/maths.js"></script><script src="js/column.js"></script><script src="js/ways.js"></script><script src="js/stories-a.js"></script><script src="js/stories-b.js"></script><script src="js/stories-c.js"></script><script src="js/wonder.js"></script><script src="js/wonder2.js"></script><script src="js/wonder3.js"></script><script src="js/topics.js"></script><script src="js/wonder4.js"></script><script src="js/wonder5.js"></script><script src="js/facts.js"></script><script src="js/art.js"></script><script src="js/tales-a.js"></script><script src="js/tales-b.js"></script><script src="js/tales-c.js"></script><script src="js/puzzles.js"></script><script src="js/languages.js"></script><script src="js/logic.js"></script><script src="js/code.js"></script><script src="js/words.js"></script><script src="js/farm.js"></script>
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Wonder Farm checks</title>
+<link rel="icon" href="icons/icon-192.png">
+<style>
+body{font:1rem/1.5 system-ui,sans-serif;max-width:760px;margin:0 auto;padding:1rem;color:#2d2318;background:#fbf6ea}
+li{margin:.25rem 0}.FAIL{color:#8c2430;font-weight:700}.SKIP{color:#635542}
+</style>
+</head>
+<body>
+<main>
+<div role="status"><h1 id="summary">Running</h1></div>
+<p>Open this page after changing any content. It does not read or change saved progress. A line that begins with FAIL says what to fix.</p>
+<ul id="list"></ul>
+</main>
+<script src="js/core.js"></script>
+<script src="js/packs.js"></script>
+<script src="js/maths.js"></script>
+<script src="js/column.js"></script>
+<script src="js/ways.js"></script>
+<script src="js/stories-a.js"></script>
+<script src="js/stories-b.js"></script>
+<script src="js/stories-c.js"></script>
+<script src="js/wonder.js"></script>
+<script src="js/wonder2.js"></script>
+<script src="js/wonder3.js"></script>
+<script src="js/topics.js"></script>
+<script src="js/wonder4.js"></script>
+<script src="js/wonder5.js"></script>
+<script src="js/facts.js"></script>
+<script src="js/art.js"></script>
+<script src="js/tales-a.js"></script>
+<script src="js/tales-b.js"></script>
+<script src="js/tales-c.js"></script>
+<script src="js/puzzles.js"></script>
+<script src="js/languages.js"></script>
+<script src="js/logic.js"></script>
+<script src="js/code.js"></script>
+<script src="js/words.js"></script>
+<script src="js/themes.js"></script>
+<script src="js/farm.js"></script>
+<script src="js/studio.js"></script>
+<script src="js/star-words.js"></script>
+<script src="js/star-letters.js"></script>
+<script src="js/star-lines.js"></script>
+<script src="js/star-read-a.js"></script>
+<script src="js/star-read-b.js"></script>
+<script src="js/star-read-c.js"></script>
+<script src="js/star-maths.js"></script>
+<script src="js/star-shapes.js"></script>
+<script src="js/star-space.js"></script>
+<script src="js/star-verbal.js"></script>
+<script src="js/star-sky.js"></script>
+<script src="js/star-bank.js"></script>
+<script src="js/star-rules.js"></script>
+<script src="js/star.js"></script>
+<script src="js/star-grown.js"></script>
 <script>
 (function () {
-  var WF = window.WF, total = 0, failed = 0;
-  function test(name, fn) { var ok = false; try { ok = fn() === true; } catch (e) { console.log(name, e); } total++; if (!ok) failed++; var li = document.createElement('li'); li.textContent = (ok ? 'PASS ' : 'FAIL ') + name; document.getElementById('list').appendChild(li); }
-  function good(c) { return !!c.q && c.a !== undefined && c.a !== '' && (!c.choices || (c.choices.indexOf(c.a) > -1 && new Set(c.choices).size === c.choices.length)) && (c.choices || /^\d{1,4}$/.test(c.a)); }
-  WF.skills.forEach(function (k) { test('Maths: ' + k.name, function () { for (var l = 1; l <= 3; l++) for (var i = 0; i < 400; i++) { var c = k.make(l); if (!good(c)) { console.log(k.id, l, c.q, c.a, c.choices); return false; } } return true; }); });
-  WF.puzzles.forEach(function (k) { test('Puzzles: ' + k.name, function () { for (var i = 0; i < 600; i++) { var c = k.make(); if (!good(c.choices ? c : Object.assign({}, c, { choices: undefined }))) { console.log(k.id, c.q, c.a, c.choices); return false; } } return true; }); });
-  var st = WF.storyText.join('\n').split(/^= /m).filter(function (s) { return s.trim(); });
-  test('30 story chapters, each with words, two questions and a prompt', function () { return st.length === 30 && st.every(function (s) { var l = s.trim().split('\n'); return l.filter(function (x) { return x.indexOf('W ') === 0; }).length === 3 && l.filter(function (x) { return x.indexOf('Q ') === 0 && x.split('|').length === 5; }).length === 2 && l.filter(function (x) { return x.indexOf('? ') === 0; }).length === 1; }); });
-  test('At least 100 wonders, each complete and different', function () { var w = WF.wonderText.trim().split('\n'); return w.length >= 100 && w.every(function (l) { return l.split('|').length === 8; }) && new Set(w.map(function (l) { return l.split('|')[0]; })).size === w.length; });
-  test('Every wonder is in exactly one topic', function () { var all = [].concat.apply([], WF.topics.map(function (t) { return t[3]; })), n = WF.wonderText.trim().split('\n').length; return all.length === n && new Set(all).size === n && all.every(function (x) { return x >= 1 && x <= n; }); });
-  test('Column methods give the right answer, step by step', function () { var ops = ['add', 'sub', 'times']; function check(op, a, b) { var pl = WF.column.plan(op, a, b), d = []; pl.steps.forEach(function (s) { if (s.kind === 'write') d[s.col] = s.answer; if (s.answer < 0 || s.answer > 9) d.bad = 1; }); return !d.bad && Number(d.slice().reverse().join('')) === pl.result; }
-    for (var o = 0; o < 3; o++) for (var l = 1; l <= 3; l++) for (var i = 0; i < 500; i++) { var m = WF.column.make(ops[o], l), n = WF.column.regroups(m.op, m.a, m.b); if (!WF.column.valid(m.op, m.a, m.b) || !check(m.op, m.a, m.b) || (l === 1 && n) || (l === 2 && n !== 1)) { console.log(m.op, l, m.a, m.b); return false; } }
-    for (var k = 0; k < 6000; k++) { var op = ops[k % 3], a = WF.rand(1, 999), b = op === 'times' ? WF.rand(2, 9) : WF.rand(1, 999); if (WF.column.valid(op, a, b) && !check(op, a, b)) { console.log('own', op, a, b); return false; } }
-    return check('sub', 402, 158) && check('sub', 500, 7) && check('add', 999, 999); });
-  test('Word games always have a fair answer', function () { return WF.wordGames.every(function (g) { for (var i = 0; i < 600; i++) { var c = g.make(1 + i % 3), set = new Set(c.choices); if (set.size !== c.choices.length || c.choices.length < 3 || (c.pick ? c.choices.length !== 5 || !c.pair.every(function (x) { return set.has(x); }) : !set.has(c.a))) { console.log(g.id, c.q, c.choices, c.a); return false; } } return true; }); });
-  test('No word appears in two meaning groups', function () { var all = [].concat.apply([], WF.wordData.same); return new Set(all).size === all.length; });
-  test('Other ways give correct answers', function () { return WF.ways.every(function (k) { for (var i = 0; i < 600; i++) { var c = k.make(1 + i % 3); if (c.choices ? c.choices.indexOf(c.a) < 0 : !/^\d{1,4}$/.test(c.a)) { console.log(k.id, c.q, c.a); return false; } var m = c.q.match(/^(\d+) ([+−]) (\d+):/) || c.q.match(/what is (\d+) (×) (\d+)/); if (m && Number(c.a) !== (m[2] === '+' ? +m[1] + +m[3] : m[2] === '−' ? m[1] - m[3] : m[1] * m[3])) { console.log(k.id, c.q, c.a); return false; } } return true; }); });
-  test('Every fact has a topic, text and page', function () { var ids = WF.factTopics.map(function (t) { return t[0]; }), l = WF.factText.trim().split('\n'); return l.length >= 120 && l.every(function (x) { var a = x.split('|'); return a.length === 3 && ids.indexOf(a[0]) > -1; }); });
-  var tl = WF.taleText.join('\n').split(/^= /m).filter(function (s) { return s.trim(); });
-  test('World tales each have a source, level, moral, two questions and a prompt', function () { return tl.length >= 20 && tl.every(function (s) { var l = s.trim().split('\n'), n = function (c) { return l.filter(function (x) { return x.indexOf(c) === 0; }).length; }; return n('@ ') === 1 && n('> ') === 1 && n('W ') === 3 && n('? ') === 1 && l.filter(function (x) { return x.indexOf('Q ') === 0 && x.split('|').length === 5; }).length === 2; }); });
-  test('Coding levels 1 to 300 can all be solved', function () { for (var i = 1; i <= 300; i++) { var lv = WF.code.level(i); if (!WF.code.run(lv, lv.solution).won || (lv.preset.length && WF.code.run(lv, lv.preset).won) || lv.kind !== WF.code.kindFor(i)) { console.log('level', i, lv.kind); return false; } } return true; });
-  test('Every word has English, French, Arabic and a sound guide', function () { return WF.langText.trim().split('\n').every(function (l) { return l[0] === '#' || l.split('|').length === 4; }); });
-  test('Farm shop items have unique ids and drawings', function () { var ids = WF.items.map(function (i) { return i.id; }); return new Set(ids).size === ids.length && WF.items.every(function (i) { return i.cost > 0 && i.draw().length > 10; }); });
+  'use strict';
+  var WF = window.WF, total = 0, failed = 0, skipped = 0;
+
+  /* ---------- how a check is recorded ---------- */
+  function line(state, name, why) {
+    var li = document.createElement('li'); li.className = state;
+    li.textContent = state + ' ' + name + (why ? '. ' + why : ''); document.getElementById('list').appendChild(li);
+    if (state === 'FAIL') console.log('FAIL ' + name + '. ' + why);
+  }
+  function record(name, r) { total++; if (r !== true) failed++; line(r === true ? 'PASS' : 'FAIL', name, r === true ? '' : r || 'Something is not as expected'); }
+  /* fn gives true when all is well, or a few words about what is wrong. */
+  function test(name, fn) { var r; try { r = fn(); } catch (e) { r = 'It stopped with an error: ' + e.message; } record(name, r); }
+  function skip(name, why) { skipped++; line('SKIP', name, why); }
+  /* Tries fn on each thing, or n times, and stops at the first problem. */
+  function each(list, fn) { for (var i = 0; i < list.length; i++) { var r = fn(list[i], i); if (r !== true) return r || 'Look at: ' + JSON.stringify(list[i]).slice(0, 120); } return true; }
+  function repeat(n, fn) { for (var i = 0; i < n; i++) { var r = fn(i); if (r !== true) return r; } return true; }
+  function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+  function different(list) { return new Set(list.map(function (x) { return String(x).trim().toLowerCase(); })).size === list.length; }
+
+  /* ---------- questions ---------- */
+  /* A fair question has words to read and exactly one right answer.
+     With choices: they are all different, and the right answer is one of them.
+     With typing: the answer is a whole number of up to 4 digits. That is the Year 3 rule, /^\d{1,4}$/, kept in WF.formats.whole.
+     A question for Years 4 to 6 may ask for a bigger number, a decimal or a number below zero, but only if it names another format
+     from WF.formats in js/maths.js. A Year 3 question that names one fails here, so the Year 3 rule stays as strict as it always was. */
+  function good(c, year) {
+    var at = ' in "' + c.q + '"';
+    if (!c.q || c.a === undefined || c.a === '') return 'No question or no answer' + at;
+    if (/\bNaN\b|undefined|\bnull\b|Infinity/.test([c.q, c.a, c.why, c.art, c.shown].concat(c.choices || []).join(' '))) return 'A part is missing' + at;
+    if (c.choices) return !different(c.choices) ? 'Two choices are the same' + at : c.choices.indexOf(c.a) < 0 ? 'The right answer is not a choice' + at : true;
+    if (c.format && !(year > 3)) return 'A Year 3 question may not use a special format' + at;
+    var F = WF.formats[c.format || 'whole'];
+    if (!F) return 'There is no format called ' + c.format + at;
+    return F.rule.test(c.a) && c.a.length <= F.max || 'The answer ' + c.a + ' does not fit the number pad' + at;
+  }
+  /* Works the sum out again from the words on the screen. Gives null when the question is not a plain sum. */
+  function work(q) {
+    var n = function (s) { return Math.round(Number(s.replace(/,/g, '').replace('−', '-')) * 1000); }, a, b, m;
+    if ((m = q.match(/^What is ([\d,]+) (more|less) than ([\d,]+)\?$/))) return (n(m[3]) + (m[2] === 'more' ? 1 : -1) * n(m[1])) / 1000;
+    if ((m = q.match(/^Round ([\d,]+) to the nearest ([\d,]+)\.$/))) return Math.floor((n(m[1]) + n(m[2]) / 2) / n(m[2])) * n(m[2]) / 1000;
+    if ((m = q.match(/^What is (\d+)\/(\d+) of (\d+)\?$/))) return m[1] * m[3] / m[2];
+    m = q.match(/^([−\d.,]+) ([+−×÷]) ([\d.,]+)(?: = \?$|:)/) || q.match(/what is ([\d,]+) ([+−×÷]) ([\d,]+)\?$/);
+    if (!m) return null;
+    a = n(m[1]); b = n(m[3]);
+    return m[2] === '+' ? (a + b) / 1000 : m[2] === '−' ? (a - b) / 1000 : m[2] === '×' ? a * b / 1e6 : a / b;
+  }
+  function right(c, year) {
+    var r = good(c, year), w = work(c.q);
+    return r !== true ? r : w === null || Math.abs(w - Number(String(c.a).replace(/,/g, ''))) < 1e-9 || '"' + c.q + '" should be ' + w + ', not ' + c.a;
+  }
+  var LEVELS = [1, 2, 3], UPPER = [4, 5, 6];
+  WF.skills.forEach(function (k) {
+    if (!k.from) test('Maths: ' + k.name, function () { return each(LEVELS, function (l) { return repeat(400, function () { return right(k.make(l), 3); }); }); });
+  });
+  WF.skills.forEach(function (k) {
+    test('Maths for Years 4 to 6: ' + k.name, function () { return each(UPPER, function (y) { return !k.tipFor(y) ? 'There is no tip for Year ' + y : each(LEVELS, function (l) { return repeat(150, function () { return right(k.make(l, y), y); }); }); }); });
+  });
+  test('Year 3 maths is the same with or without a year', function () { return each(WF.skills, function (k) { return k.from ? true : k.tipFor(3) === k.tip && k.tipFor() === k.tip || k.name + ' has a different tip'; }); });
+  WF.puzzles.forEach(function (k) { test('Puzzles: ' + k.name, function () { return repeat(600, function () { return good(k.make(), 3); }); }); });
+
+  test('Other ways give correct answers', function () {
+    return each([3, 4, 5, 6], function (y) { return each(WF.ways, function (k) { return repeat(600, function (i) { return right(k.make(1 + i % 3, y), y); }); }); });
+  });
+
+  /* ---------- written methods ---------- */
+  function steps(op, a, b) {
+    var pl = WF.column.plan(op, a, b), d = [], at = ' in ' + a + ' ' + pl.sign + ' ' + b, i;
+    for (i = 0; i < pl.steps.length; i++) { if (!(pl.steps[i].answer >= 0 && pl.steps[i].answer <= 9)) return 'A step needs more than one digit' + at; if (pl.steps[i].kind === 'write') d[pl.steps[i].col] = pl.steps[i].answer; }
+    for (i = 0; i < d.length; i++) if (d[i] === undefined) return 'The ' + WF.column.names[i] + ' column is never filled in' + at;
+    return Number(d.slice().reverse().join('')) === pl.result && pl.result === (op === 'add' ? a + b : op === 'sub' ? a - b : a * b) || 'The digits do not make the right answer' + at;
+  }
+  var OPS = ['add', 'sub', 'times'];
+  test('Column methods give the right answer, step by step', function () {
+    var made = each([undefined, 4, 5, 6], function (y) { return each(OPS, function (op) { return each(LEVELS, function (l) { return repeat(y ? 200 : 500, function () {
+      var m = WF.column.make(op, l, y), n = WF.column.regroups(m.op, m.a, m.b), at = ': ' + m.a + ' and ' + m.b;
+      if (!WF.column.valid(m.op, m.a, m.b, y)) return 'The screen cannot set out this ' + op + ' sum' + at;
+      /* Level 1 never carries or exchanges, level 2 does it once, and level 3 at least twice. */
+      if (l === 1 ? n !== 0 : l === 2 ? n !== 1 : n < 2) return 'Level ' + l + ' of ' + op + ' has ' + n + ' to carry or exchange' + at;
+      return steps(m.op, m.a, m.b);
+    }); }); }); });
+    if (made !== true) return made;
+    var own = repeat(9000, function (k) { var y = 3 + k % 4, most = WF.column.most(y), op = OPS[k % 3], a = WF.rand(1, most), b = op === 'times' ? WF.rand(2, 9) : WF.rand(1, most); return !WF.column.valid(op, a, b, y) || steps(op, a, b); });
+    if (own !== true) return own;
+    return each([['sub', 402, 158], ['sub', 500, 7], ['add', 999, 999], ['sub', 10000, 1], ['add', 99999, 99999], ['times', 99999, 9]], function (s) { return steps(s[0], s[1], s[2]); });
+  });
+  test('Year 3 sums stay at 999 or less', function () { return !WF.column.valid('add', 1000, 5) && !WF.column.valid('add', 1000, 5, 3) && WF.column.valid('add', 1000, 5, 4) && WF.column.most() === 999; });
+
+  /* ---------- word games ---------- */
+  test('Word games always have a fair answer', function () { return each(WF.wordGames, function (g) { return repeat(600, function (i) { var c = g.make(1 + i % 3), set = new Set(c.choices); return !(set.size !== c.choices.length || c.choices.length < 3 || (c.pick ? c.choices.length !== 5 || !c.pair.every(function (x) { return set.has(x); }) : !set.has(c.a))) || g.name + ': ' + c.q; }); }); });
+  test('No word appears in two meaning groups', function () { var seen = {}; return each([].concat.apply([], WF.wordData.same), function (w) { var k = '_' + w.trim().toLowerCase(); if (seen[k]) return '"' + w + '" is there twice'; seen[k] = 1; return true; }); });
+
+  /* ---------- stories, tales, wonders, facts and languages ---------- */
+  function blocks(text) { return text.join('\n').split(/^= /m).filter(function (s) { return s.trim(); }).map(function (s) { return s.trim().split('\n'); }); }
+  function starts(l, mark) { return l.filter(function (x) { return x.indexOf(mark) === 0; }); }
+  /* Every part has something in it. In a "Q " line the right answer is always the first of the three choices. The app shuffles them. */
+  function whole(l) {
+    var at = ' in "' + l[0] + '"';
+    if (!l.slice(1).some(function (x) { return !/^[@>WQ?] /.test(x); })) return 'There are no paragraphs' + at;
+    if (l.some(function (x) { return !x.trim() || /^[@>WQ?]\s*$/.test(x); })) return 'There is an empty line' + at;
+    var w = each(starts(l, 'W '), function (x) { var a = x.slice(2).split('|'); return a.length === 2 && a.every(function (p) { return p.trim(); }) || 'A "W " line needs a word and a meaning' + at; });
+    return w !== true ? w : each(starts(l, 'Q '), function (x) { var a = x.slice(2).split('|'); return a.length === 5 && a.every(function (p) { return p.trim(); }) && different(a.slice(1, 4)) || 'Look at the question "' + a[0] + '"' + at; });
+  }
+  var st = blocks(WF.storyText), tl = blocks(WF.taleText), wonders = WF.wonderText.trim().split('\n').map(function (l) { return l.split('|'); });
+  test('30 story chapters, each with words, two questions and a prompt', function () { return st.length === 30 && each(st, function (l) { return starts(l, 'W ').length === 3 && starts(l, 'Q ').length === 2 && starts(l, '? ').length === 1 || 'Look at "' + l[0] + '"'; }); });
+  test('World tales each have a source, level, moral, two questions and a prompt', function () { return tl.length >= 20 && each(tl, function (l) { return starts(l, '@ ').length === 1 && /\|[2-6]$/.test(starts(l, '@ ')[0].trim()) && starts(l, '> ').length === 1 && starts(l, 'W ').length === 3 && starts(l, 'Q ').length === 2 && starts(l, '? ').length === 1 || 'Look at "' + l[0] + '"'; }); });
+  test('Stories and tales have no empty parts, and every question has three different choices', function () { return different(st.concat(tl).map(function (l) { return l[0]; })) ? each(st.concat(tl), whole) : 'Two have the same title'; });
+  test('At least 100 wonders, each complete and different', function () { return wonders.length >= 100 && different(wonders.map(function (a) { return a[0]; })) && each(wonders, function (a) { return a.length === 8 && a.every(function (x) { return x.trim(); }) && different(a.slice(1, 4)) || 'Look at "' + a[0] + '"'; }); });
+  test('Every wonder is in exactly one topic', function () { var all = [].concat.apply([], WF.topics.map(function (t) { return t[3]; })), n = wonders.length; return all.length === n && new Set(all).size === n && all.every(function (x) { return x >= 1 && x <= n; }) || 'Check the numbers in js/topics.js'; });
+  test('Every fact has a topic, text and page', function () { var ids = WF.factTopics.map(function (t) { return t[0]; }), l = WF.factText.trim().split('\n'); return l.length >= 120 && each(l, function (x) { var a = x.split('|'); return a.length === 3 && ids.indexOf(a[0]) > -1 && a.every(function (p) { return p.trim(); }) || 'Look at "' + x.slice(0, 60) + '"'; }); });
+  test('Every word has English, French, Arabic and a sound guide', function () {
+    return each(WF.langText.trim().split('\n'), function (l) {
+      if (l[0] === '#') return l.slice(1).trim().length > 0;
+      var a = l.split('|'), arabic = /[\u0600-\u06ff]/;
+      if (a.length !== 4 || !a.every(function (p) { return p.trim(); })) return 'Look at "' + l + '"';
+      if (!arabic.test(a[2]) || arabic.test(a[0] + a[1] + a[3])) return 'Only the third part should be in Arabic letters: "' + l + '"';
+      /* Vowel marks help a new reader. Very short words with a long vowel, such as لا and ماء, can do without. */
+      return a[2].length <= 3 || /[\u064b-\u0652]/.test(a[2]) || 'Add the vowel marks to the Arabic for "' + a[0] + '"';
+    });
+  });
+  test('British spelling, for example ladybirds, colour and centre', function () {
+    var american = /\b(ladybugs?|colors?|colored|colorful|favorites?|gray|centers?|centered|neighbors?|neighborhood|flavors?|honor|travelers?|traveling|moms?|mommy|airplanes?|aluminum|pajamas|practicing|liters?|kilometers?|centimeters?|plows?|cozy|sidewalks?|math|organized?|realized?|recognized?)\b/i;
+    var text = [WF.storyText.join('\n'), WF.taleText.join('\n'), WF.wonderText, WF.factText, WF.langText, JSON.stringify(WF.themes), JSON.stringify(WF.registered), WF.missionList.join('\n'), Object.keys(WF.star.raw).map(function (k) { return WF.star.raw[k].replace(/>[a-z]+/gi, ''); }).join('\n'), JSON.stringify(WF.star.sky)].join('\n'), m = text.match(american); /* a word after > is a spelling mistake to find */
+    return !m || 'Found "' + m[0] + '" near "' + text.slice(Math.max(0, m.index - 25), m.index + 25).replace(/\n/g, ' ') + '"';
+  });
+
+  /* ---------- coding ---------- */
+  test('Coding levels 1 to 300 can all be solved', function () { return repeat(300, function (i) { var lv = WF.code.level(i + 1); return WF.code.run(lv, lv.solution).won && !(lv.preset.length && WF.code.run(lv, lv.preset).won) && lv.kind === WF.code.kindFor(i + 1) || 'Level ' + (i + 1); }); });
+  test('Extra content files and coding packs have no problems', function () { return each(WF.registered, function (k) { return !k.problems.length || k.name + ': ' + k.problems[0]; }) === true ? !WF.code.problems.length || WF.code.problems[0] : each(WF.registered, function (k) { return !k.problems.length || k.name + ': ' + k.problems[0]; }); });
+
+  /* ---------- worlds ---------- */
+  var HEX = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
+  function light(h) { h = h.length === 4 ? h.replace(/[0-9a-f]/gi, '$&$&') : h; var c = [1, 3, 5].map(function (i) { var v = parseInt(h.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
+  function contrast(a, b) { var x = light(a), y = light(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+  test('Every world has a name, words and colours', function () {
+    var farm = WF.themes[0];
+    if (farm.id !== 'farm' || WF.themes.length < 8) return 'The farm must come first, with at least seven more worlds';
+    if (!different(WF.themes.map(function (t) { return t.id; })) || !different(WF.themes.map(function (t) { return t.worldTitle; }))) return 'Two worlds share an id or a title';
+    return each(WF.themes, function (t) {
+      var w = WF.theme(t.id), empty = ['name', 'worldTitle', 'tagline', 'bonusLabel', 'skyPattern', 'land', 'coin', 'place', 'where', 'shop'].filter(function (k) { return typeof w[k] !== 'string' || !w[k].trim(); });
+      if (!/^[a-z0-9-]{1,30}$/.test(t.id)) return 'The id "' + t.id + '" may only use small letters, numbers and hyphens';
+      if (empty.length) return t.id + ' has no ' + empty[0];
+      if (!t.currency || !t.currency.one || !t.currency.many) return t.id + ' needs currency: { one, many }';
+      if ([w.label, w.hello].some(function (x) { return x && !(x.text && x.lang && x.dir); })) return t.id + ' has a label without text, lang or dir';
+      return each(Object.keys(farm.palette).concat(Object.keys(t.palette || {})), function (k) { return HEX.test(w.palette[k]) || t.id + ': ' + k + ' is not a colour such as #2f6b3a'; });
+    });
+  });
+  test('Words are easy to read in every world (contrast of 4.5 to 1 or more)', function () {
+    /* words, then what is behind them. Names are the colour names in js/themes.js. */
+    var PAIRS = [['ink', 'card'], ['soft', 'card'], ['leaf', 'card'], ['ink', 'tip'], ['soft', 'tip'], ['ink', '#ffffff'], ['page', 'bg'], ['pagesoft', 'bg'], ['title', 'bg'], ['onleaf', 'leaf'], ['onbar', 'bar'], ['onsun', 'sun'], ['ink', '#dcf2d2'], ['ink', '#fde3df'], ['ink', '#fff0d6']];
+    return each(WF.themes, function (t) { var c = WF.theme(t.id).palette, g = function (k) { return k[0] === '#' ? k : c[k]; }; return each(PAIRS, function (p) { var r = contrast(g(p[0]), g(p[1])); return r >= 4.5 || t.id + ': ' + p[0] + ' on ' + p[1] + ' is only ' + r.toFixed(2); }); });
+  });
+  test('Reading cards are light in every world', function () { return each(WF.themes, function (t) { return light(WF.theme(t.id).palette.card) > 0.8 || t.id + ' has a dark card'; }); });
+  test('Farm shop items have unique ids and drawings', function () { return different(WF.items.map(function (i) { return i.id; })) && each(WF.items, function (i) { return i.cost > 0 && i.draw().length > 10; }); });
+  test('Every world draws and names all ' + WF.items.length + ' things', function () {
+    var ids = WF.items.map(function (i) { return i.id + i.cost; });
+    return each(WF.themes, function (t) {
+      var own = WF.itemsFor(t.id);
+      if (!same(own.map(function (i) { return i.id + i.cost; }), ids)) return t.id + ' has changed an id or a price';
+      if (!different(own.map(function (i) { return i.name; }))) return t.id + ' uses one name twice';
+      var strange = Object.keys(WF.theme(t.id).items || {}).filter(function (k) { return !WF.items.some(function (i) { return i.id === k; }); });
+      if (strange.length) return t.id + ' draws "' + strange[0] + '", which is not an id in js/farm.js';
+      var picture = WF.scene(WF.items.map(function (i) { return i.id; }), t.id);
+      return each(own, function (i) {
+        var d = i.draw(), x = new DOMParser().parseFromString('<svg xmlns="http://www.w3.org/2000/svg">' + d + '</svg>', 'image/svg+xml');
+        return i.name && d.length > 10 && !/NaN|undefined/.test(d) && !x.querySelector('parsererror') && x.documentElement.children.length > 0 && picture.indexOf(d.slice(0, 40)) > -1 || t.id + ': look at the drawing for ' + i.id;
+      });
+    });
+  });
+  test('The farm keeps its own names and drawings', function () { return each(WF.itemsFor('farm'), function (i, n) { return i.name === WF.items[n].name && i.draw() === WF.items[n].draw(); }) === true && WF.scene(['hen', 'pond']) === WF.scene(['hen', 'pond'], 'farm'); });
+
+  /* ---------- saving and restoring ---------- */
+  var NEW = { yearBand: 3, theme: 'farm', maker: true, lastBackup: '', vocab: {}, wordMastery: {}, customPacks: [] };
+  function file(progress) { return JSON.stringify({ app: 'wonder-farm', format: 1, progress: progress }); }
+  function defaults(p) { return each(Object.keys(NEW), function (k) { return same(p[k], NEW[k]) || k + ' should start as ' + JSON.stringify(NEW[k]) + ', not ' + JSON.stringify(p[k]); }); }
   test('Backup and restore keeps progress', function () { var p = WF.fresh(); p.seeds = 42; p.owned = ['hen']; p.facts['3x4'] = { box: 2, right: 2, wrong: 0, ms: 900 }; p.stories.s1 = '2027-01-01'; var q = WF.restore(WF.backup(p)); return q.seeds === 42 && q.owned[0] === 'hen' && q.facts['3x4'].box === 2 && q.stories.s1 === '2027-01-01'; });
-  test('A file from another app is refused', function () { return WF.restore('{"app":"other","progress":{}}') === null && WF.restore('nonsense') === null; });
+  test('A backup from before worlds and packs still opens', function () {
+    var q = WF.restore(file({ v: 1, name: 'A', seeds: 120, earned: 300, owned: ['hen', 'pond'], facts: { '3x4': { box: 3, right: 5, wrong: 1, ms: 2100 } }, stories: { s1: '2026-11-02' }, skills: { add: { level: 2, right: 9, total: 12 } } }));
+    return q.seeds === 120 && q.earned === 300 && same(q.owned, ['hen', 'pond']) && same(q.facts['3x4'], { box: 3, right: 5, wrong: 1, ms: 2100 }) && q.stories.s1 === '2026-11-02' && q.skills.add.level === 2 ? defaults(q) : 'Something old was lost';
+  });
+  test('Everything new is kept in a backup', function () {
+    var p = WF.fresh(); p.yearBand = 5; p.theme = 'reef'; p.maker = false; p.lastBackup = '2027-02-01'; WF.srs.mark(p.vocab, 'fr:hen', true, 900); WF.srs.mark(p.wordMastery, 'v_opp:hot', false, 900);
+    p.customPacks = [{ id: 'one', name: 'One', on: false, by: '', year: 4, made: '2027-01-05', items: WF.packs.parse('fact', 'space|A fact').items }];
+    var q = WF.restore(WF.backup(p)); return each(Object.keys(NEW), function (k) { return same(q[k], p[k]) || k + ' changed'; });
+  });
+  test('Damaged values are made safe', function () {
+    var bad = [{ seeds: NaN, earned: Infinity, owned: 'hen', days: 7, facts: [], skills: { add: { level: 99, right: -4, total: 'x' } }, yearBand: 9, theme: 'nowhere', maker: 'no', lastBackup: 'soon', vocab: [], wordMastery: { a: 5, b: null, c: { box: 99, right: -3, wrong: 'a', ms: NaN, due: 'soon' } }, customPacks: 'none' },
+      { seeds: -5, earned: '12', owned: [1, null, 'hen'], yearBand: '4', theme: '<b>', vocab: null, customPacks: [null, 3, { items: 'x' }, { name: 5, items: [{ type: 'quiz', q: 'Q?', choices: ['a', 'a', 'b'], answer: 9 }, { type: 'nothing' }, 4] }] }];
+    return each(bad, function (b) {
+      var p = WF.clean(b), r = p.wordMastery.c;
+      if (p.seeds !== 0 || p.earned !== 0 || !Array.isArray(p.owned) || p.owned.some(function (x) { return typeof x !== 'string'; })) return 'Seeds or things owned are not safe';
+      if (p.yearBand !== 3 || p.theme !== 'farm') return 'The year or the world is not safe';
+      if (p.skills.add && (p.skills.add.level !== 3 || p.skills.add.right !== 0 || p.skills.add.total !== 0)) return 'A maths level is not safe';
+      if (p.wordMastery.a || p.wordMastery.b || r && !same(r, { box: 4, right: 0, wrong: 0, ms: 0, due: '' })) return 'A word record is not safe';
+      return p.customPacks.every(function (k) { return typeof k.name === 'string' && k.items.length === 0; }) && same(WF.restore(file(b)).theme, 'farm') || 'A pack is not safe';
+    });
+  });
+  test('A file from another app is refused', function () { return WF.restore('{"app":"other","progress":{}}') === null && WF.restore('nonsense') === null && WF.restore('null') === null && WF.restore('{"app":"wonder-farm","progress":[]}') === null; });
+  test('A world that does not exist becomes the farm', function () { return each(['nowhere', '', 7, null, undefined, 'constructor', '../farm', {}], function (t) { return WF.restore(file({ theme: t })).theme === 'farm' || 'It kept ' + t; }) === true && each(WF.themes, function (t) { return WF.restore(file({ theme: t.id })).theme === t.id || t.id + ' was not kept'; }); });
+  test('The year starts at 3, and only 3 to 6 are allowed', function () { return WF.fresh().yearBand === 3 && each([2, 7, 3.5, '5', null, NaN], function (y) { return WF.clean({ yearBand: y }).yearBand === 3; }) === true && each([3, 4, 5, 6], function (y) { return WF.clean({ yearBand: y }).yearBand === y; }); });
   test('Third area of the day wins the golden egg once', function () { var p = WF.fresh(), a = WF.reward(p, 'a', 1, 'd'), b = WF.reward(p, 'b', 1, 'd'), c = WF.reward(p, 'c', 1, 'd'), d = WF.reward(p, 'c', 1, 'd'); return !a && !b && c === 15 && !d && p.seeds === 19; });
-  var s = document.getElementById('summary'); s.textContent = failed ? failed + ' of ' + total + ' checks FAILED' : 'All ' + total + ' checks passed'; document.title = s.textContent;
+
+  /* ---------- spaced practice ---------- */
+  test('Words come back sooner when missed and later when known', function () {
+    var b = {}, S = WF.srs, r = S.mark(b, 'cat', true, 900, 8000, '2027-03-01');
+    if (!same(r, { box: 1, right: 1, wrong: 0, ms: 900, due: '2027-03-02' })) return 'A quick right answer should be due the next day';
+    S.mark(b, 'cat', true, 900, 8000, '2027-03-01'); if (r.box !== 1 || r.right !== 2) return 'Right again on the same day should not move it on';
+    S.mark(b, 'cat', true, 9000, 8000, '2027-03-02'); if (r.box !== 1 || r.due !== '2027-03-03') return 'A slow right answer should stay in the same box';
+    ['2027-03-03', '2027-03-06', '2027-03-13'].forEach(function (d) { S.mark(b, 'cat', true, 900, 8000, d); }); if (r.box !== 4 || r.due !== '2027-03-27') return 'A known word should wait 14 days';
+    S.mark(b, 'dog', false, 900, 8000, '2027-03-13'); if (b.dog.box !== 0 || !S.isDue(b.dog, '2027-03-13')) return 'A missed word should be due at once';
+    return repeat(50, function () { return same(S.order(b, ['cat', 'new', 'dog'], '2027-03-14'), ['dog', 'new', 'cat']) || 'The order should be missed, new, known'; });
+  });
+  test('Language quizzes choose the words that need practice', function () {
+    var v = {}, words = [{ en: 'hen', word: 'a' }, { en: 'cow', word: 'b' }, { en: 'dog', word: 'c' }]; WF.srs.mark(v, 'fr:hen', true, 900); WF.srs.mark(v, 'fr:dog', false, 900);
+    return WF.wordQuiz.order(v, 'fr', words).map(function (w) { return w.en; }).join() === 'dog,cow,hen' && WF.wordQuiz.due(v, 'fr', words).length === 1 && WF.wordQuiz.due(v, 'ar', words).length === 0;
+  });
+  test('Word games can ask for one chosen word', function () { return each(WF.wordGames, function (g) { var asked = null, c = g.make(3, function (ids) { asked = ids[ids.length - 1]; return asked; }); return asked === null || c.key === asked || g.name + ' did not use the word it was given'; }); });
+
+  /* ---------- content packs ---------- */
+  var GOOD = { wonder: 'What if A?|It would B.|C?\nWhat if D?|1|2|3|what|real|try|think', fact: 'space|One fact\nANIMALS|Another fact|Octopus', word: '# Weather\nsnow|la neige|ثَلْج|thalj', spelling: "because|for the reason that\nwell-known|famous", quiz: 'Q1?|a|b|c|why\nQ2?|a|b|c|d|why',
+    story: '= T\nOne.\nTwo.\nW w|m\nQ q?|a|b|c|why\n? think', tale: '= T\n@ From|4\nOne.\n> Moral\nW w|m\nQ q?|a|b|c|why\n? think' };
+  test('Pasted text of every kind is understood', function () { return each(Object.keys(WF.packs.TYPES), function (t) { var r = WF.packs.parse(t, GOOD[t]), n = /story|tale|word/.test(t) ? 1 : 2; return r.items.length === n && !r.problems.length || t + ': ' + (r.problems[0] || r.items.length + ' items'); }); });
+  test('Mistakes in pasted text are found and explained', function () {
+    return each([['wonder', 'one|two', /2 parts/], ['fact', 'cheese|A fact', /not a fact topic/], ['fact', 'space|', /missing/], ['word', 'snow|la neige|thalj|ثلج', /Arabic letters/], ['quiz', 'Q?|a|A|b|why', /the same/], ['quiz', 'Q?|a||b|why', /empty/], ['spelling', 'two words|clue', /one word/], ['spelling', 'cat|c\ncat|c', /repeats line 1/], ['story', 'No title', /must begin/],
+      ['story', '= T\nOne.\nW w|m\nQ q?|a|b|why\n? think', /4 parts/], ['tale', '= T\n@ From|9\nOne.\n> M\nW w|m\nQ q?|a|b|c|why\n? t', /2 to 6/]], function (x) { var r = WF.packs.parse(x[0], x[1]); return r.problems.length === 1 && x[2].test(r.problems[0]) && /^Line \d+: /.test(r.problems[0]) || x[0] + ' gave: ' + r.problems.join(' / '); });
+  });
+  test('Pack files are checked, and wrong answer numbers are refused', function () {
+    var quiz = function (a) { return WF.packs.read({ items: [{ type: 'quiz', q: 'Q?', choices: ['a', 'b', 'c'], answer: a }] }); };
+    if (quiz(3).items.length !== 1 || [0, 4, 1.5, '2'].some(function (a) { return quiz(a).items.length; })) return 'The answer must be a whole number from 1 to the number of choices';
+    if (WF.packs.read('nonsense').problems.length !== 1 || WF.packs.read(WF.backup(WF.fresh())).problems.length !== 1) return 'A file that is not a pack should be refused';
+    var r = WF.packs.read({ name: 'N', year: 5, text: GOOD }), k = { name: r.name, year: r.year, items: r.items }, again = WF.packs.read(WF.packs.toJson(k));
+    return r.items.length === 11 && !r.problems.length && same(again.items, r.items) && again.year === 5 && again.name === 'N' || 'A saved pack should come back the same';
+  });
+  test('The same card is never added twice', function () { var first = WF.packs.parse('fact', 'space|One fact'), taken = WF.packs.taken([{ id: 'a', name: 'First', items: first.items }]), r = WF.packs.parse('fact', 'space|one fact\nspace|New fact', taken); return r.items.length === 1 && /already have this one in "First"/.test(r.problems[0]); });
+  test('Packs appear only when switched on and for the right year', function () {
+    var items = WF.packs.parse('fact', 'space|One fact').items, k = function (on, year) { return WF.packs.gather([{ name: 'P', on: on, year: year, items: items }], 4).fact.length; };
+    return k(true, 3) === 1 && k(true, 4) === 1 && k(true, 5) === 0 && k(false, 3) === 0 && Object.keys(WF.packs.gather([], 3)).every(function (t) { return WF.packs.gather([], 3)[t].length === 0; });
+  });
+  test('Cards made by the child use the same kind of pack', function () { var p = WF.fresh(), k = WF.packs.mine(p); k.items.push(WF.packs.check({ type: 'wonder', q: 'What if <b>?', what: 'x', think: 'y' }).item); var q = WF.restore(WF.backup(p)); return WF.packs.mine(q).items[0].q === 'What if <b>?' && q.customPacks.length === 1 && q.customPacks[0].by === 'child'; });
+
+  /* ---------- Star Keeper ---------- */
+  var S = WF.star, SKY = JSON.stringify(S.sky) + JSON.stringify(S.names) + JSON.stringify(S.stops);
+  /* The child is never told that this is practice for a test, so these words may only be on the grown-ups' page. */
+  var SECRET = /\b(tests?|exams?|11\+|eleven[ -]plus|grammar schools?|secondary transfer)(?![a-z\d])/i;
+  /* A fair question has something to read, a clue, a reason, and choices that all look different. Its right answers are among them. */
+  function fair(q) {
+    if (!q) return 'There is no question';
+    var says = q.o.map(function (x) { return typeof x === 'string' ? x : x.say; }), faces = q.o.map(function (x) { return x.key || x; }), a = [].concat(q.a), all = [q.q, q.hint, q.why].concat(says).join(' ');
+    if (!q.q || !q.hint || !q.why || says.some(function (x) { return !x; }) || /\bNaN\b|undefined|\bnull\b|Infinity|\[object/.test(all + q.art + q.sol)) return 'A part is missing';
+    if (/[\u2013\u2014]/.test(all)) return 'There is a long dash';
+    if (q.kind !== 'each' && q.kind !== 'part' && new Set(faces).size !== faces.length) return 'Two choices are the same';
+    return q.o.length > 1 && a.length === (q.kind === 'each' || q.kind === 'two' ? 2 : 1) && a.every(function (i) { return i >= 0 && i < q.o.length; }) || 'The right answer is not a choice';
+  }
+  /* Tries fn on the first "most" questions of every kind, at every level. */
+  function bank(most, fn) {
+    return each(Object.keys(S.types), function (id) {
+      for (var L = 1; L < 7; L++) for (var i = 0, q, r; i < most && (q = S.get(id, L, i)); i++) { r = fn(q, id, L, i); if (r !== true) return (r || 'Something is not as expected') + ' in ' + id + ', level ' + L + ', number ' + i + ': ' + q.q.slice(0, 90); }
+      return true;
+    });
+  }
+  /* Works out one plain sum: times and divide first, then plus and take away. */
+  function total2(s) { var t = s.replace(/,/g, '').split(' '), v = [+t[0]], i; for (i = 1; i < t.length; i += 2) { var b = +t[i + 1]; if (t[i] === '×') v.push(v.pop() * b); else if (t[i] === '÷') v.push(v.pop() / b); else v.push(t[i] === '+' ? b : -b); } return v.reduce(function (a, b) { return a + b; }, 0); }
+  test('Star Keeper: every kind of question is fair, with a clue and a reason', function () { return bank(40, function (q) { var r = fair(q); return r !== true ? r : !SECRET.test([q.q, q.hint, q.why].concat(q.o.map(function (x) { return x.say || x; })).join(' ')) || 'It mentions a test'; }); });
+  test('Star Keeper: every kind of question can be drawn on the screen', function () {
+    return bank(12, function (q) {
+      var box = document.createElement('div'); box.innerHTML = S.show(q, { picks: [], no: [], how: 0 }); var b = box.querySelectorAll('button');
+      return b.length === q.o.length && Array.prototype.every.call(b, function (x) { return (x.getAttribute('aria-label') || x.textContent).trim(); }) && !!box.querySelector('h1').textContent.trim() && Array.prototype.every.call(box.querySelectorAll('svg'), function (s) { return s.getAttribute('aria-hidden') === 'true' || s.getAttribute('role') === 'img' && s.getAttribute('aria-label'); }) || 'A choice or a picture has no words for a screen reader';
+    });
+  });
+  test('Star Keeper: the sums in the explanations are right', function () {
+    var count = 0, r = bank(40, function (q) {
+      var m, re = /(?:^|[^+−×÷)] |\()((?:\d[\d,.]*\d|\d)(?: [+−×÷] (?:\d[\d,.]*\d|\d))+) = (\d[\d,.]*\d|\d)(?![\d.,]*\d|\/|%| [+−×÷]| remainder| with| left)/g;
+      while ((m = re.exec(q.why))) { count++; if (Math.abs(total2(m[1]) - total2(m[2])) > 1e-6) return m[0].trim() + ' is wrong'; }
+      return true;
+    });
+    return r === true ? count > 3000 || 'Only ' + count + ' sums were found' : r;
+  });
+  test('Star Keeper: a numbered question never changes, and none is there twice', function () {
+    var seen = {}; return bank(40, function (q, id, L, i) { var k = id + L + q.q + q.art + q.o.map(function (x) { return x.key || x; }).sort().join('/') + (q.kind === 'pick' ? q.o[q.a].key || q.o[q.a] : ''); if (seen[k]) return 'It is there twice'; seen[k] = 1; return same(q, S.get(id, L, i)) || 'It changes'; });
+  });
+  test('Star Keeper: the list of levels that run out is right', function () { return each(Object.keys(S.full), function (k) { var n = S.full[k], p = k.split(':'), c; delete S.full[k]; try { c = S.count(p[0], +p[1], n + 1); } finally { S.full[k] = n; } return c === n || k + ' has ' + c + ', not ' + n; }); });
+  test('Star Keeper: every star word has a meaning, a sentence and four fair questions', function () {
+    var words = []; for (var i = 0; i < S.wordCount(); i++) words.push(S.word(i)); if (words.length !== S.TOTAL) return 'There are ' + words.length + ' words for ' + S.TOTAL + ' stars';
+    return !different(words.map(function (w) { return w.w; })) ? 'A word is there twice' : each(words, function (w, n) {
+      if (!w.pos || !w.mean || !(w.near.length + w.opp.length) || w.line.split('*').length !== 2 || w.others.length < 6 || new RegExp('\\b' + w.w + '\\b', 'i').test(w.mean)) return 'Look at ' + w.w;
+      return each(['gap', 'mean', 'twin', 'anti'], function (k) { var r = fair(S.askStar(k, n)); return r === true || r + ' in ' + k + ' for ' + w.w; });
+    });
+  });
+  test('Star Keeper: every passage has eight fair questions, and the words they quote are in it', function () {
+    var P = S.passages(), days = S.TOTAL / 10 * S.TURN.filter(function (t) { return t === 'reading'; }).length; if (P.length * 2 < days) return 'There are too few passages';
+    return !different(P.map(function (p) { return p.title; })) ? 'A title is there twice' : each(P, function (p, n) {
+      var text = (p.before || '') + ' ' + p.text.join(' '); if (!(p.level >= 1 && p.level <= 6) || p.qs.length !== 8 || text.length < 300 || (p.book && !(p.author && /^\d{4}$/.test(p.year)))) return 'Look at ' + p.title;
+      return each(p.qs, function (x, i) { var q = S.askRead(n, i), r = fair(q), m = x.q.match(/"([a-z][a-z' -]+)"/); return r !== true || q.o.length !== 4 ? r + ' in ' + p.title + ': ' + x.q : !m || text.toLowerCase().indexOf(m[1].toLowerCase()) > -1 || '"' + m[1] + '" is not in ' + p.title; });
+    });
+  });
+  test('Star Keeper: 48 constellations and 960 stars, all joined up', function () {
+    return S.sky.length === 48 && S.TOTAL === 960 && different(S.sky.map(function (f) { return f.id; })) && different(S.sky.map(function (f) { return f.name; })) && each(S.sky, function (f) {
+      return f.stars.length > 4 && f.stars.every(function (s) { return s.length === 3 && s[0] >= 0 && s[0] <= 100 && s[1] >= 0 && s[1] <= 100; }) && f.lines.every(function (l) { return l[0] !== l[1] && f.stars[l[0]] && f.stars[l[1]]; }) && f.best >= 0 && f.best < 12 && !!f.what && /[.)]$/.test(f.fact) && (f.at < 0 || !!f.stars[f.at] && !!f.star) || 'Look at ' + f.name;
+    });
+  });
+
+  /* Plays stars one a day. yes(q) says whether to answer correctly, and look(st) sees the 16 questions before they are answered. */
+  function wrongs(q, no) { var a = [].concat(q.a), o = q.o.map(function (x, i) { return i; }).filter(function (i) { return a.indexOf(i) < 0 && no.indexOf(i) < 0; }); return q.kind === 'two' ? o.slice(0, 2) : q.kind === 'each' ? [a[0], o.filter(function (i) { return i >= q.sizes[0]; })[0]] : o.slice(0, 1); }
+  function play(st, stars, yes, look, from) {
+    var day = new Date((from || '2027-01-01') + 'T12:00');
+    for (var n = 0; n < stars; n++, day.setDate(day.getDate() + 1)) {
+      var t = WF.today(day), o, q; if (S.stage(st, t) === 'choose') { o = S.offer(st, t); S.choose(st, o[n % o.length].id); }
+      if (!S.begin(st, t)) throw new Error('Star ' + (st.lit + 1) + ' would not start'); if (look) look(st);
+      while (st.now.at < S.EACH) { q = S.current(st); if (!q) throw new Error('Star ' + (st.lit + 1) + ' has a question missing: ' + st.now.qs[st.now.at].join()); S.answer(st, yes(q) ? [].concat(q.a) : wrongs(q, st.now.no), 30, t); }
+      S.finish(st, t);
+    }
+    return st;
+  }
+  test('Star Keeper: all 960 stars can be lit, and no new question is shown twice', function () {
+    var st = S.fresh(), r = S.chance(7), seen = {}, bad = '';
+    play(st, S.TOTAL, function (q) { var L = q.id[0] === 'read' ? S.passages()[q.id[1]].level : /^word/.test(q.id[0]) ? 1 + q.id[2] / 200 : q.id[1]; return r.int(1, 100) <= 88 - 9 * Math.max(0, L - 1.5 - st.lit / 320); }, function (st) {
+      var stops = st.now.qs.map(function (q) { return /^word/.test(q[0]) ? 'words' : q[0] === 'read' ? 'reading' : S.types[q[0]].stop; });
+      if (st.now.qs.length !== 16 || stops.some(function (s, i) { return s !== S.stopOf(i, st.lit); })) bad = bad || 'Star ' + (st.lit + 1) + ' has the wrong mix';
+      st.now.qs.forEach(function (q) { var k = q.slice(0, 3).join(); if (!q[3] && !/^word/.test(q[0])) { if (seen[k]) bad = bad || k + ' is shown twice'; seen[k] = 1; } if (q[4] >= 0) seen[q[0] + ',' + q[1] + ',' + q[4]] = 1; });
+    });
+    if (bad) return bad; if (st.lit !== 960 || S.stage(st, '2031-01-01') !== 'end' || S.whole(st).length !== 48 || st.log.length !== 960 || st.words.length !== 960) return 'The end is not reached';
+    if (!S.passages().every(function (p, i) { return st.read.some(function (x) { return x[0] === i && x[1] === 2; }); })) return 'A passage was not read twice';
+    return same(S.clean(JSON.parse(JSON.stringify(st))), st) && JSON.stringify(st).length < 40000 || 'The record is changed or too big';
+  });
+  test('Star Keeper: levels rise when answers are right and fall when they are not', function () {
+    var levels = function (st) { return Object.keys(st.type).filter(function (k) { return S.types[k] ? S.types[k].stop !== 'numbers' : /^a-/.test(k); }).map(function (k) { return st.type[k][0]; }); }, mean = function (l) { return l.reduce(function (a, b) { return a + b; }, 0) / l.length; }, yes = function () { return true; }, no = function () { return false; };
+    var up = play(S.fresh(), 60, yes), high = mean(levels(up)), most = Math.max.apply(null, levels(up)); play(up, 60, no, null, '2027-03-02'); var easy = S.fresh(); easy.lean = -1; play(easy, 60, yes);
+    return high > 2.2 && most <= S.top(up, '2027-03-01', 's-next') && mean(levels(up)) < 1.3 && mean(levels(easy)) < high || 'Levels were ' + high.toFixed(1) + ', then ' + mean(levels(up)).toFixed(1);
+  });
+  test('Star Keeper: a wrong answer brings a clue, then the answer, and comes back later', function () {
+    var st = S.fresh(), d = '2027-01-01', q; S.choose(st, S.offer(st, d)[0].id); S.begin(st, d); for (var i = 0; i < 8; i++) S.answer(st, [].concat(S.current(st).a), 9, d);
+    q = S.current(st); if (S.answer(st, wrongs(q, []), 9, d) !== 0 || st.now.at !== 8 || st.now.tries !== 1) return 'There was no second go';
+    if (S.answer(st, wrongs(q, st.now.no), 9, d) !== 3 || st.now.at !== 9 || st.back.length !== 1) return 'The answer was not shown and kept';
+    while (st.now.at < 16) S.answer(st, [].concat(S.current(st).a), 9, d); S.finish(st, d); var back = 0; play(st, 6, function () { return true; }, function (st) { if (st.now.qs.some(function (x) { return x[0] === q.id[0] && x[3] === 1; })) back = back || st.lit; }, '2027-01-02');
+    return back >= 3 && back <= 5 && !st.back.length || 'It came back after ' + back + ' stars';
+  });
+  test('Star Keeper: one star a day, unless a grown-up allows more', function () {
+    var st = play(S.fresh(), 1, function () { return true; }), d = '2027-01-01'; if (S.stage(st, d) !== 'rest' || S.begin(st, d)) return 'A second star could start';
+    st.per = 2; if (S.stage(st, d) !== 'ready') return 'Two stars were not allowed'; st.per = 1; return S.stage(st, '2027-01-02') === 'ready';
+  });
+  test('Star Keeper: a backup keeps every star, even one half done', function () {
+    var p = WF.fresh(), n = 0; p.star = play(S.fresh(), 25, function () { return ++n % 5 > 0; }); p.star.comets = 3; p.star.clock = true; p.star.lean = 1; S.choose(p.star, 'ori'); S.begin(p.star, '2027-02-01');
+    for (var i = 0; i < 6; i++) S.answer(p.star, [].concat(S.current(p.star).a), 20, '2027-02-01'); var q = WF.restore(WF.backup(p)); return !!p.star.now && p.star.now.at === 6 && same(q.star, p.star) && same(S.current(q.star), S.current(p.star));
+  });
+  test('Star Keeper: a save from before it opens as it was, with a dark sky', function () { var p = WF.fresh(); p.seeds = 42; p.owned = ['hen']; delete p.star; var q = WF.restore(WF.backup(p)); return q.star === null && q.seeds === 42 && same(q.owned, ['hen']) && WF.clean({ seeds: 9 }).star === null; });
+  test('Star Keeper: if one of its files is missing, the record is left alone', function () { var kept = S.raw.words, rec = { lit: 5, figs: ['ori'], words: '11111' }, p; S.raw.words = ''; try { p = WF.clean({ star: rec }); } finally { S.raw.words = kept; } return same(p.star, rec) && S.ready(); });
+  test('Star Keeper: damaged records are made safe', function () {
+    var half = play(S.fresh(), 3, function () { return true; }); S.begin(half, '2027-01-04'); half = JSON.stringify(half); var hurt = function (fn) { var x = JSON.parse(half); fn(x); return x; };
+    if (![[], 'x', 7, null, undefined, true].every(function (x) { return S.clean(x) === null; })) return 'Something that is not a record was kept';
+    return each([{}, { lit: 5000 }, { lit: -4, figs: 'ori' }, { figs: ['ori', 'ori', 'nowhere', 7, '<b>'], lit: 9 }, { words: 'abc9', type: { 's-next': 'x', 'm-gap': [99, 'x', -1] }, used: { 's-next:1': 1e9, bad: 3 }, back: [['s-next'], ['nope', 1, 1, 1, 1], 7], read: [[999, 1, 1], 'x'], log: ['x', [1e9, 99, -1, 'x']], per: 40, lean: 9 },
+      hurt(function (x) { x.now.qs = []; }), hurt(function (x) { x.now.qs[0] = ['nope', 1, 1]; }), hurt(function (x) { x.now.at = 99; }), hurt(function (x) { x.now.qs[9][2] = 99999; }), hurt(function (x) { x.now.got = 'x'; }), hurt(function (x) { x.figs = []; }), hurt(function (x) { x.now = 'x'; })], function (x) {
+      var c = S.clean(x), d = '2027-02-01'; if (!same(c, S.clean(c))) return 'It changes again when it is read twice'; if (S.stage(c, d) === 'choose') S.choose(c, S.offer(c, d)[0].id); if (!c.now && !S.begin(c, d)) return 'A star would not start';
+      while (c.now.at < 16) S.answer(c, [].concat(S.current(c).a), 9, d); return !!S.finish(c, d);
+    });
+  });
+  test('Star Keeper: every screen can be drawn, and none of them mentions a test', function () {
+    var p = WF.fresh(), view = {}, W = WF.theme('farm'), tag = function (t, a, b) { return '<button data-act="' + a + '" data-arg="' + (b === undefined ? '' : b) + '">' + t + '</button>'; }, app = { progress: function () { return p; }, view: function () { return view; }, world: function () { return W; }, go: function (n, m) { view = Object.assign({ name: n }, m || {}); }, render: function () {}, save: function () {}, reward: function () {}, quiz: function () {}, btn: tag, toggle: function (t, on, a, b) { return tag(t, a, b); }, card: function (t, h) { return '<h2>' + t + '</h2>' + h; } };
+    var X = WF.starScreens(app), seen = [], look = function (n, more) { app.go(n, more); var h = X.views[n](); if (!h || /undefined|NaN|\[object/.test(h)) throw new Error('Part of ' + n + ' is missing'); seen.push(h.replace(/<[^>]+>/g, ' ')); };
+    look('star'); X.actions.starPick(S.offer(p.star, WF.today())[0].id); look('star'); X.actions.starGo(); view.t0 = 0;
+    while (p.star.now && view.name === 'starPlay') { look('starPlay', view); if (view.lamp) { X.actions.starOn(); view.t0 = 0; continue; } if (p.star.now.ready < p.star.now.at) { X.actions.starReady(); view.t0 = 0; look('starPlay', view); } [].concat(S.current(p.star).a).forEach(function (a) { X.actions.starTap(a); }); look('starPlay', view); X.actions.starNext(); view.t0 = 0; }
+    look('starLit', view); ['star', 'starBook', 'starWords'].forEach(function (n) { look(n); }); look('starFig', { id: p.star.figs[0] }); look('starReport'); var all = seen.join(' ') + SKY, m = all.match(SECRET); /* without the grown-ups' question answered, starReport shows the sky */
+    app.go('starReport', { ok: true }); if (!SECRET.test(X.views.starReport())) return 'The report for grown-ups did not open';
+    return p.star.lit === 1 && !m || (m ? 'It says "' + all.slice(Math.max(0, m.index - 30), m.index + 30) + '"' : 'The star was not lit');
+  });
+
+  /* ---------- the site's own files. These need a web address, because browsers do not let a page opened from a folder read other files. ---------- */
+  function get(name) { return fetch(name, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(name + ' gave ' + r.status); return r.text(); }); }
+  function found(text, re) { var out = [], m; while ((m = re.exec(text))) out.push(m[1]); return out; }
+  var FILES = {
+    'index.html, sw.js and this page load the same scripts': function () {
+      return Promise.all([get('./index.html'), get('./sw.js')]).then(function (t) {
+        var page = found(t[0], /<script src="(js\/[^"]+)"/g), sw = found(t[1], /'\.\/(js\/[^']+)'/g), here = Array.prototype.map.call(document.querySelectorAll('script[src]'), function (s) { return s.getAttribute('src'); });
+        var gap = function (a, b) { return a.filter(function (x) { return b.indexOf(x) < 0; }); };
+        var m = gap(page, sw).map(function (x) { return x + ' is missing from sw.js'; }).concat(gap(sw, page).map(function (x) { return x + ' is missing from index.html'; }), gap(page, here).filter(function (x) { return x !== 'js/app.js'; }).map(function (x) { return x + ' is missing from test.html'; }), gap(here, page).map(function (x) { return x + ' is missing from index.html'; }));
+        return page.length && !m.length || m[0];
+      });
+    },
+    'Every file saved for offline use exists': function () { return get('./sw.js').then(function (t) { return Promise.all(found(t.slice(0, t.indexOf('];')), /'(\.\/[^']*)'/g).map(function (f) { return fetch(f, { cache: 'no-store' }).then(function (r) { return r.ok ? '' : f; }); })); }).then(function (r) { var bad = r.filter(Boolean); return r.length > 30 && !bad.length || 'Missing: ' + bad.join(', '); }); },
+    'manifest.webmanifest is complete': function () {
+      return get('./manifest.webmanifest').then(function (t) {
+        var m = JSON.parse(t), empty = ['name', 'id', 'start_url', 'lang', 'description', 'icons'].filter(function (k) { return !m[k] || !m[k].length; });
+        if (empty.length) return 'It has no ' + empty[0];
+        if (m.icons.some(function (i) { return /any/.test(i.purpose) && /maskable/.test(i.purpose); })) return 'One icon is marked both any and maskable. Android would cut its edges off';
+        return m.icons.some(function (i) { return i.purpose === 'any'; }) && m.icons.some(function (i) { return i.purpose === 'maskable'; }) || 'It needs an icon of each purpose, any and maskable';
+      });
+    },
+    'feed.json is complete and clean': function () {
+      return get('./feed.json').then(function (t) {
+        var items = JSON.parse(t).items, urls = items.map(function (i) { return i.u; });
+        if (new Set(urls).size !== urls.length) return 'One link is there twice';
+        return each(items, function (i) { return !!i.t && i.t.indexOf('?') > -1 && /^\d{4}-\d\d-\d\d$/.test(i.d) && String(i.u).indexOf('https://theconversation.com/') === 0 && !/\b(podcast|book launch|celebrate the launch|new season|british podcast awards|curious kids live)\b/i.test(i.t) || 'Look at "' + i.t + '"'; });
+      });
+    }
+  };
+  function finish() {
+    var s = document.getElementById('summary');
+    s.textContent = failed ? failed + ' of ' + total + ' checks FAILED' : 'All ' + total + ' checks passed' + (skipped ? ' and ' + skipped + ' skipped' : '');
+    document.title = s.textContent;
+  }
+  if (!/^https?:$/.test(location.protocol)) { Object.keys(FILES).forEach(function (n) { skip(n, 'This one needs the page to be opened from its web address, not from a folder'); }); finish(); }
+  else Promise.all(Object.keys(FILES).map(function (n) { return FILES[n]().catch(function (e) { return 'It stopped with an error: ' + e.message; }).then(function (r) { record(n, r); }); })).then(finish);
 })();
-</script></body></html>
+</script>
+</body>
+</html>

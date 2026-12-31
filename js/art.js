@@ -9,6 +9,7 @@
     puzzles: '<path d="M10 14h16c-3-9 12-9 9 0h16v16c9-3 9 12 0 9v15H35c3-9-12-9-9 0H10V38c9 3 9-12 0-9z"/>',
     code: '<path d="M20 18L6 32l14 14M44 18l14 14-14 14M37 12L27 52"/>',
     bridge: '<circle cx="32" cy="32" r="25"/><path d="M7 32h50M32 7c-16 14-16 36 0 50M32 7c16 14 16 36 0 50"/>',
+    make: '<path d="M10 54l5-16L42 11l11 11-27 27zM35 18l11 11M15 38l11 11"/>',
     eco: '<path d="M10 54C6 22 26 8 56 8c0 30-14 50-46 46zM10 54L38 28"/>',
     explore: '<circle cx="32" cy="32" r="25"/><path d="M42 22L36 36 22 42l6-14z"/>',
     orchard: '<path d="M32 20c-8-9-24-4-22 14 2 16 12 26 22 20 10 6 20-4 22-20 2-18-14-23-22-14zM32 20c0-8 4-12 10-14"/>',
@@ -21,6 +22,7 @@
     tech: '<rect x="12" y="20" width="40" height="34" rx="8"/><path d="M32 20V8M4 32v12M60 32v12M24 44h16"/><circle cx="23" cy="33" r="4"/><circle cx="41" cy="33" r="4"/>',
     ideas: '<circle cx="32" cy="32" r="4"/><ellipse cx="32" cy="32" rx="28" ry="11"/><ellipse cx="32" cy="32" rx="28" ry="11" transform="rotate(60 32 32)"/><ellipse cx="32" cy="32" rx="28" ry="11" transform="rotate(120 32 32)"/>',
     history: '<path d="M6 24L32 8l26 16zM12 28v22M24 28v22M40 28v22M52 28v22M6 56h52"/>',
+    star: '<path d="M32 6l7.5 17 18.5 1.8-14 12.2 4.2 18.2L32 45.5l-16.2 9.7L20 37 6 24.8 24.5 23z"/>',
     world: '<path d="M4 54l18-32 10 16 8-12 20 28z"/><circle cx="49" cy="13" r="6"/>'
   };
   root.WF.art = function (name, size, colour) {

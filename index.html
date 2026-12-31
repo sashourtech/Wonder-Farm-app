@@ -4,44 +4,75 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
+<meta name="description" content="Wonder Farm is a quiet, offline-ready Year 3 learning game for maths, reading, wonders, world tales, languages and coding.">
 <meta name="theme-color" content="#2f6b3a">
 <title>Wonder Farm</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="css/style.css">
+<script>
+/* Shows the chosen world's colours, and its name below, before the rest loads. js/app.js saves them each time the world changes. */
+try {
+  var look = JSON.parse(localStorage.getItem('wonderfarm:look'));
+  Object.keys(look.palette).forEach(function (k) { document.documentElement.style.setProperty('--' + k, look.palette[k]); });
+  document.documentElement.setAttribute('data-theme', look.id);
+  document.querySelector('meta[name="theme-color"]').content = look.palette.bar;
+} catch (e) { /* first visit, or saving is blocked: the farm colours in css/style.css are used */ }
+</script>
 </head>
 <body>
+<a class="skip-link" href="#main">Skip to activity</a>
 <header>
-  <button type="button" data-act="go" data-arg="home" class="brand">Wonder Farm</button>
-  <span id="seeds" aria-live="polite"></span>
+  <button type="button" data-act="go" data-arg="home" class="brand" id="brand">Wonder Farm</button>
+  <span id="seeds" aria-live="polite" aria-atomic="true"></span>
   <button type="button" data-act="go" data-arg="grown">Grown-ups</button>
 </header>
-<main id="main"><noscript>Please turn on JavaScript.</noscript></main>
-<div id="toast" role="status"></div>
-<script src="js/core.js"></script>
-<script src="js/maths.js"></script>
-<script src="js/column.js"></script>
-<script src="js/ways.js"></script>
-<script src="js/stories-a.js"></script>
-<script src="js/stories-b.js"></script>
-<script src="js/stories-c.js"></script>
-<script src="js/wonder.js"></script>
-<script src="js/wonder2.js"></script>
-<script src="js/wonder3.js"></script>
-<script src="js/topics.js"></script>
-<script src="js/wonder4.js"></script>
-<script src="js/wonder5.js"></script>
-<script src="js/facts.js"></script>
-<script src="js/art.js"></script>
-<script src="js/tales-a.js"></script>
-<script src="js/tales-b.js"></script>
-<script src="js/tales-c.js"></script>
-<script src="js/puzzles.js"></script>
-<script src="js/languages.js"></script>
-<script src="js/logic.js"></script>
-<script src="js/code.js"></script>
-<script src="js/words.js"></script>
-<script src="js/farm.js"></script>
-<script src="js/app.js"></script>
+<script>if (window.look && look.title) document.getElementById('brand').textContent = look.title;</script>
+<main id="main" tabindex="-1"><noscript>Wonder Farm is a game that runs entirely in this browser, on this device. It needs JavaScript, which is switched off at the moment. Please switch it on in the browser's settings, then open this page again.</noscript></main>
+<div id="toast" role="status" aria-atomic="true"></div>
+<script src="js/core.js" defer></script>
+<script src="js/packs.js" defer></script>
+<script src="js/maths.js" defer></script>
+<script src="js/column.js" defer></script>
+<script src="js/ways.js" defer></script>
+<script src="js/stories-a.js" defer></script>
+<script src="js/stories-b.js" defer></script>
+<script src="js/stories-c.js" defer></script>
+<script src="js/wonder.js" defer></script>
+<script src="js/wonder2.js" defer></script>
+<script src="js/wonder3.js" defer></script>
+<script src="js/topics.js" defer></script>
+<script src="js/wonder4.js" defer></script>
+<script src="js/wonder5.js" defer></script>
+<script src="js/facts.js" defer></script>
+<script src="js/art.js" defer></script>
+<script src="js/tales-a.js" defer></script>
+<script src="js/tales-b.js" defer></script>
+<script src="js/tales-c.js" defer></script>
+<script src="js/puzzles.js" defer></script>
+<script src="js/languages.js" defer></script>
+<script src="js/logic.js" defer></script>
+<script src="js/code.js" defer></script>
+<script src="js/words.js" defer></script>
+<script src="js/themes.js" defer></script>
+<script src="js/farm.js" defer></script>
+<script src="js/studio.js" defer></script>
+<script src="js/star-words.js" defer></script>
+<script src="js/star-letters.js" defer></script>
+<script src="js/star-lines.js" defer></script>
+<script src="js/star-read-a.js" defer></script>
+<script src="js/star-read-b.js" defer></script>
+<script src="js/star-read-c.js" defer></script>
+<script src="js/star-maths.js" defer></script>
+<script src="js/star-shapes.js" defer></script>
+<script src="js/star-space.js" defer></script>
+<script src="js/star-verbal.js" defer></script>
+<script src="js/star-sky.js" defer></script>
+<script src="js/star-bank.js" defer></script>
+<script src="js/star-rules.js" defer></script>
+<script src="js/star.js" defer></script>
+<script src="js/star-grown.js" defer></script>
+<script src="js/app.js" defer></script>
 </body>
 </html>

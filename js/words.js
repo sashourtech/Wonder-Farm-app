@@ -168,27 +168,41 @@ summer seasons
   function shift(w, k) { return w.split('').map(function (c) { return String.fromCharCode((c.charCodeAt(0) - 65 + k + 26) % 26 + 65); }).join(''); }
   function strip(k) { return '<p class="alpha">' + 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').join(' ') + '</p>'; }
 
+  /* Spaced practice (see WF.srs in core.js). A game may be given ask(ids), which says which of these words to ask next.
+     lead() then puts that word at the front of a shuffled list. With no ask(), as in test.html, nothing changes. */
+  function lead(list, game, word, ask) {
+    if (!ask) return list;
+    var ids = list.map(function (x) { return game + ':' + word(x); }), i = ids.indexOf(ask(ids));
+    return i > 0 ? [list[i]].concat(list.slice(0, i), list.slice(i + 1)) : list;
+  }
+  var first = function (x) { return x[0]; };
+  function tag(q, game, word) { q.key = game + ':' + word; return q; }
+
   WF.wordData = { same: SAME, opposite: OPPOSITE, sets: SETS, pairs: PAIRS, hidden: HIDDEN, jumble: JUMBLE };
   WF.wordGames = [
-    { id: 'v_same', name: 'Closest in meaning', note: 'Tick two words', icon: 'orchard', make: function (l) {
-      var groups = S(upto(SAME, l)), g = S(groups[0]).slice(0, 2);
-      return pair('Tick the TWO words closest in meaning.', g, groups.slice(1, 4).map(function (x) { return P(x); }), g[0] + ' and ' + g[1] + ' mean nearly the same.'); } },
-    { id: 'v_opp', name: 'Opposites', note: 'Tick two words', icon: 'ideas', make: function (l) {
-      var all = S(upto(OPPOSITE, l));
-      return pair('Tick the TWO words that are most opposite.', all[0].slice(), all.slice(1, 4).map(function (x) { return x[0]; }), all[0][0] + ' is the opposite of ' + all[0][1] + '.'); } },
+    { id: 'v_same', name: 'Closest in meaning', note: 'Tick two words', icon: 'orchard', make: function (l, ask) {
+      var groups = lead(S(upto(SAME, l)), 'v_same', first, ask), g = S(groups[0]).slice(0, 2);
+      return tag(pair('Tick the TWO words closest in meaning.', g, groups.slice(1, 4).map(function (x) { return P(x); }), g[0] + ' and ' + g[1] + ' mean nearly the same.'), 'v_same', groups[0][0]); } },
+    { id: 'v_opp', name: 'Opposites', note: 'Tick two words', icon: 'ideas', make: function (l, ask) {
+      var all = lead(S(upto(OPPOSITE, l)), 'v_opp', first, ask);
+      return tag(pair('Tick the TWO words that are most opposite.', all[0].slice(), all.slice(1, 4).map(function (x) { return x[0]; }), all[0][0] + ' is the opposite of ' + all[0][1] + '.'), 'v_opp', all[0][0]); } },
     { id: 'v_odd', name: 'Odd one out', note: 'Find the word that does not belong', icon: 'puzzles', make: function (l) {
       var two = S(SETS).slice(0, 2), three = S(two[0]).slice(0, l === 1 ? 3 : 4), odd = P(two[1]);
       return one('Which word does not belong with the others?', odd, three, 'The others are all the same kind of thing: ' + three.join(', ') + '.'); } },
-    { id: 'v_pairs', name: 'Word partners', note: 'Analogies', icon: 'bridge', make: function () {
+    { id: 'v_pairs', name: 'Word partners', note: 'Analogies', icon: 'bridge', make: function (l, ask) {
       var rel = P(PAIRS), two = S(rel);
-      return one(two[0][0] + ' is to ' + two[0][1] + ' as ' + two[1][0] + ' is to ...', two[1][1], two.slice(2, 5).map(function (x) { return x[1]; }), 'Say the link as a sentence, then use the same sentence again.'); } },
-    { id: 'v_hidden', name: 'Hidden words', note: 'A word inside a word', icon: 'explore', make: function () {
-      var h = P(HIDDEN), others = S(HIDDEN.map(function (x) { return x[1]; }).filter(function (w) { return h[0].indexOf(w) === -1; })).slice(0, 3);
-      return one('Which word is hiding inside "' + h[0] + '"? The letters stay together, in order.', h[1], others, h[1] + ' is inside ' + h[0] + '.'); } },
-    { id: 'v_jumble', name: 'Jumbled words', note: 'Unscramble with a picture clue', icon: 'wonder', make: function () {
-      var j = P(JUMBLE), m, key = function (w) { return w.split('').sort().join(''); };
+      if (ask) {
+        var want = lead([].concat.apply([], PAIRS), 'v_pairs', first, ask)[0];
+        rel = PAIRS.filter(function (r) { return r.indexOf(want) > -1; })[0]; two = S(rel.filter(function (x) { return x !== want; })); two.splice(1, 0, want);
+      }
+      return tag(one(two[0][0] + ' is to ' + two[0][1] + ' as ' + two[1][0] + ' is to ...', two[1][1], two.slice(2, 5).map(function (x) { return x[1]; }), 'Say the link as a sentence, then use the same sentence again.'), 'v_pairs', two[1][0]); } },
+    { id: 'v_hidden', name: 'Hidden words', note: 'A word inside a word', icon: 'explore', make: function (l, ask) {
+      var h = ask ? lead(HIDDEN, 'v_hidden', first, ask)[0] : P(HIDDEN), others = S(HIDDEN.map(function (x) { return x[1]; }).filter(function (w) { return h[0].indexOf(w) === -1; })).slice(0, 3);
+      return tag(one('Which word is hiding inside "' + h[0] + '"? The letters stay together, in order.', h[1], others, h[1] + ' is inside ' + h[0] + '.'), 'v_hidden', h[0]); } },
+    { id: 'v_jumble', name: 'Jumbled words', note: 'Unscramble with a picture clue', icon: 'wonder', make: function (l, ask) {
+      var j = ask ? lead(JUMBLE, 'v_jumble', first, ask)[0] : P(JUMBLE), m, key = function (w) { return w.split('').sort().join(''); };
       do { m = S(j[0].split('')).join(''); } while (m === j[0]);
-      return one('Unjumble ' + m.toUpperCase() + '. Clue: ' + j[1] + '.', j[0], S(JUMBLE.filter(function (x) { return key(x[0]) !== key(j[0]); })).slice(0, 3).map(function (x) { return x[0]; }), 'Check every letter is used once.', WF.art(SHAPES[j[1]], 84, '#2f6b3a')); } },
+      return tag(one('Unjumble ' + m.toUpperCase() + '. Clue: ' + j[1] + '.', j[0], S(JUMBLE.filter(function (x) { return key(x[0]) !== key(j[0]); })).slice(0, 3).map(function (x) { return x[0]; }), 'Check every letter is used once.', WF.art(SHAPES[j[1]], 84, '#2f6b3a')), 'v_jumble', j[0]); } },
     { id: 'v_code', name: 'Secret codes', note: 'Letter codes', icon: 'code', make: function (l) {
       var w = S(['CAT', 'DOG', 'HEN', 'PIG', 'COW', 'BEE', 'ANT', 'OWL', 'FOX', 'SUN', 'MAP', 'JAM']), k = l === 1 ? 1 : l === 2 ? 2 : P([-2, -1, 3]);
       var a = shift(w[1], k), wrong = [shift(w[1], k + 1), shift(w[1], k - 1), shift(w[1], -k)].filter(function (x, i, all) { return x !== a && all.indexOf(x) === i; });

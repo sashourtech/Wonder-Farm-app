@@ -1,4 +1,4 @@
-/* The farm: things to buy with seeds, drawn in SVG, plus eco missions. */
+/* The farm: things to buy with seeds, drawn in SVG, plus eco missions. The other worlds are in js/themes.js. */
 (function (root) {
   'use strict';
   var WF = root.WF;
@@ -31,15 +31,22 @@
     { id: 'gate', name: 'The humming gate', cost: 250, draw: function () { return g(118, 190, '<g stroke="#2f6b3a" stroke-width="4" fill="none"><path d="M-18 24V-6M18 24V-6M-18 2h36M-18 14h36M-18 14l36-12"/></g><circle cx="0" cy="-9" r="3" fill="#f2b632"/>'); } }
   ];
 
-  WF.scene = function (owned) {
-    var has = function (i) { return owned.indexOf(i.id) > -1; };
-    return '<svg class="scene" viewBox="0 0 340 230" role="img" aria-label="Your farm with ' + owned.length + ' of ' + WF.items.length + ' things">' +
-      '<rect width="340" height="230" fill="#cdeaf5"/><circle cx="282" cy="34" r="18" fill="#f2b632"/>' +
-      '<g fill="#fff"><ellipse cx="74" cy="34" rx="28" ry="11"/><ellipse cx="96" cy="28" rx="18" ry="11"/></g>' +
-      WF.items.filter(function (i) { return i.back && has(i); }).map(function (i) { return i.draw(); }).join('') +
-      '<path d="M0 142Q80 100 180 138T340 130V230H0z" fill="#9ccc72"/><path d="M0 176Q110 148 210 176T340 166V230H0z" fill="#7fb85a"/>' +
-      '<path d="M186 230q-22-30-30-68h8q14 34 50 68z" fill="#e3cf9f"/>' + g(138, 138, '<path d="M0 14l20-16 20 16v22H0z" fill="#fbf6ea" stroke="#6b4a2f"/><path d="M-4 16L20 -4l24 20" fill="none" stroke="#b8433a" stroke-width="5"/><path d="M15 36V22h10v14z" fill="#6b4a2f"/>') +
-      WF.items.filter(function (i) { return !i.back && has(i); }).map(function (i) { return i.draw(); }).join('') + '</svg>';
+  /* The same things as the chosen world names and draws them. Ids and costs never change, so nothing earned is ever lost.
+     Where a world leaves a thing out, the farm's own name and drawing are used. */
+  WF.itemsFor = function (id) {
+    var own = WF.theme(id).items;
+    return WF.items.map(function (i) {
+      var o = own[i.id];
+      return o ? { id: i.id, name: o[0], cost: i.cost, back: i.back, draw: function () { return typeof o[1] === 'function' ? o[1]() : o[1]; } } : i;
+    });
+  };
+
+  /* The picture at the top of the home page. "still" makes a small, silent preview for the world picker. */
+  WF.scene = function (owned, id, still) {
+    var t = WF.theme(id), things = WF.itemsFor(id);
+    var some = function (back) { return things.filter(function (i) { return !!i.back === back && owned.indexOf(i.id) > -1; }).map(function (i) { return i.draw(); }).join(''); };
+    return '<svg class="scene' + (still ? ' still' : '') + '" viewBox="0 0 340 230" ' + (still ? 'aria-hidden="true"' : 'role="img" aria-label="Your ' + t.place + ' with ' + owned.length + ' of ' + WF.items.length + ' things"') + '>' +
+      t.skyPattern + some(true) + t.land + some(false) + '</svg>';
   };
 
   WF.missionList = [

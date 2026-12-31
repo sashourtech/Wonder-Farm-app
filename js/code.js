@@ -95,5 +95,40 @@
     won = !crashed && home();
     return { frames: frames, won: won, crashed: crashed };
   }
-  WF.code = { SIZE: SIZE, level: level, run: run, kindFor: kindFor };
+
+  /* Extra levels from other files, for higher years. The built-in levels never change, so saved progress always fits.
+       WF.code.register({ id: 'y4-loops', name: 'Garden loops', year: 4, levels: [
+         { kind: 'loop', start: [1, 5], dir: 0, goal: [1, 1], rocks: ['2,3'], limit: 2, solution: [{ op: 'rep', n: 4, body: ['F'] }] }
+       ] });
+     kind picks the blocks a child may use: steps, loop, debug or smart. dir: 0 up, 1 right, 2 down, 3 left. A debug level needs a
+     preset program with one mistake. Each level is run here first, so one that cannot be solved is left out and reported.
+     A new sort of command, such as variables, needs a new line in run() above and a new block in js/app.js. */
+  var packs = [], problems = [], KINDS = ['steps', 'loop', 'debug', 'smart'];
+  function blocks(list) { return list.reduce(function (n, c) { return n + 1 + (typeof c === 'string' ? 0 : blocks(c.body) + (c.other ? blocks(c.other) : 0)); }, 0); }
+  function register(o) {
+    var pack = { id: String(o && o.id), name: String(o && o.name || 'More levels'), year: WF.YEARS.indexOf(o && o.year) > -1 ? o.year : 3, levels: [], problems: [] };
+    var on = function (c) { return Array.isArray(c) && c.length === 2 && c.every(function (n) { return n % 1 === 0 && n >= 0 && n < SIZE; }); };
+    if (!/^[a-z0-9-]{1,30}$/.test(pack.id) || packs.some(function (p) { return p.id === pack.id; })) pack.problems.push('The pack needs its own id, made of small letters, numbers and hyphens.');
+    (o && Array.isArray(o.levels) ? o.levels : []).forEach(function (lv, i) {
+      var bad = '', rocks = lv && lv.rocks || [], full;
+      if (!lv || KINDS.indexOf(lv.kind) < 0) bad = 'the kind must be ' + KINDS.join(', ');
+      else if (!on(lv.start) || !on(lv.goal) || [0, 1, 2, 3].indexOf(lv.dir) < 0) bad = 'start and goal must be on the field, and dir must be 0 to 3';
+      else if (!rocks.every(function (r) { return /^[0-6],[0-6]$/.test(r); }) || rocks.indexOf(key(lv.start[0], lv.start[1])) > -1 || rocks.indexOf(key(lv.goal[0], lv.goal[1])) > -1) bad = 'rocks look like "2,3" and may not cover the start or the goal';
+      else {
+        full = { n: pack.levels.length + 1, kind: lv.kind, start: lv.start, dir: lv.dir, goal: lv.goal, rocks: rocks, solution: lv.solution || [], preset: lv.preset || [], limit: lv.limit || 0 };
+        try {
+          if (!run(full, full.solution).won) bad = 'the solution does not reach the barn';
+          else if (full.limit && blocks(full.solution) > full.limit) bad = 'the solution uses more blocks than the limit allows';
+          else if (lv.kind === 'debug' && !full.preset.length) bad = 'a debug level needs a preset program';
+          else if (full.preset.length && run(full, full.preset).won) bad = 'the preset program already works, so there is no mistake to find';
+        } catch (e) { bad = 'the solution or preset has a command the tractor does not know'; }
+      }
+      if (bad) pack.problems.push('Level ' + (i + 1) + ': ' + bad + '.'); else pack.levels.push(full);
+    });
+    if (!pack.levels.length) pack.problems.push('There are no levels that work.'); else if (/^[a-z0-9-]{1,30}$/.test(pack.id) && !packs.some(function (p) { return p.id === pack.id; })) packs.push(pack);
+    pack.problems.forEach(function (x) { problems.push(pack.name + ': ' + x); });
+    if (pack.problems.length && root.console) console.warn('Tractor Code pack "' + pack.name + '": ' + pack.problems.join(' '));
+    return pack;
+  }
+  WF.code = { SIZE: SIZE, level: level, run: run, kindFor: kindFor, packs: packs, problems: problems, register: register };
 })(typeof window !== 'undefined' ? window : globalThis);

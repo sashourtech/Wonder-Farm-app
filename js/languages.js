@@ -64,3 +64,14 @@ school|l'école|مَدْرَسَة|madrasa
 friend (girl)|l'amie|صَديقَة|sadiqa
 house|la maison|بَيْت|bayt
 `;
+
+/* Which words to ask in a quiz, using spaced practice (WF.srs in core.js). Each word is remembered for each language, as "ar:hen".
+   Missed and due words come first, then new ones, then words that can wait. A word is { en, word }. */
+window.WF.wordQuiz = {
+  key: function (lang, w) { return lang + ':' + w.en; },
+  order: function (vocab, lang, words) {
+    var key = this.key, ids = window.WF.srs.order(vocab, words.map(function (w) { return key(lang, w); }));
+    return ids.map(function (id) { return words.filter(function (w) { return key(lang, w) === id; })[0]; });
+  },
+  due: function (vocab, lang, words) { var key = this.key; return words.filter(function (w) { return window.WF.srs.isDue(vocab[key(lang, w)]); }); }
+};
